@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Lab · Cards</title>
+<meta name="description" content="Make an iRacing week card for your own series, sized for posts, stories or a stream screen.">
+<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@500;700&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .stage{background:var(--chip);border-radius:14px;padding:12px;display:grid;place-items:center}
+  canvas{max-width:100%;max-height:75vh;height:auto;border-radius:8px;box-shadow:var(--shadow)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <nav class="tabs">
+      <a href="./">Schedule</a>
+      <a href="text.html">Text</a>
+      <a href="cards.html" aria-current="page">Cards</a>
+      <a href="stream.html">Stream</a>
+      <a href="bot.html">Discord</a>
+    </nav>
+  </div>
+  <h1>Cards</h1>
+  <p class="sub">Make a week card for your own series or any category. Star series on the Schedule page to fill My series.</p>
+
+  <div id="filters"></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Size">
+      <button data-size="post" aria-pressed="true">Post 4:5</button>
+      <button data-size="story" aria-pressed="false">Story 9:16</button>
+      <button data-size="wide" aria-pressed="false">Wide 16:9</button>
+    </div>
+    <input type="text" id="heading" placeholder="Card heading (optional)" aria-label="Card heading">
+    <button class="btn" id="save">Download PNG</button>
+  </div>
+  <p class="sub" id="warn"></p>
+  <div class="stage"><canvas id="cv" width="1080" height="1350" aria-label="Card preview"></canvas></div>
+
+  <footer>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab">Code on GitHub</a>
+    <a href="/">DocGonzo Labs</a>
+  </footer>
+</div>
+<script type="module">
+import * as L from './lib.js';
+import { loadSeason, registerSW } from './ui.js';
+import { filterBar } from './filters.js';
+
+const S = await loadSeason();
+const SIZES = { post: [1080, 1350], story: [1080, 1920], wide: [1920, 1080] };
+const COL = { bg: '#0f1216', panel: '#181c22', ink: '#f1f3f6', muted: '#98a1ad', line: '#2a3039', accent: '#ff7a50' };
+let size = 'post', last = null;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+await Promise.all(['700 40px Oswald', '500 40px Oswald', '600 30px "Barlow Condensed"', '500 30px "Barlow Condensed"']
+  .map(f => document.fonts.load(f).catch(() => {})));
+
+function fit(text, max) {
+  if (ctx.measureText(text).width <= max) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > max) text = text.slice(0, -1);
+  return text.trimEnd() + '…';
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function draw(st, list) {
+  last = [st, list];
+  const [W, H] = SIZES[size]; cv.width = W; cv.height = H;
+  const U = size === 'wide' ? H * 0.72 : W; // type scale unit
+  const pad = Math.round(U * 0.05);
+  const rows = [];
+  for (const g of L.weekGroups(S, st.sw, list)) for (const r of g.rows) rows.push(r);
+  const cols = size === 'wide' && rows.length > 9 ? 2 : 1;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  // checkered accent
+  const sq = Math.round(U / 64);
+  for (let i = 0; i * sq < W; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) { ctx.fillStyle = '#ffffff14'; ctx.fillRect(i * sq, j * sq, sq, sq); }
+  // header
+  const heading = document.getElementById('heading').value.trim() ||
+    (st.mine ? 'My series' : st.cats.length ? st.cats.map(c => L.CAT_SHORT[c]).join(' + ') : 'This week');
+  let y = pad + sq * 2;
+  ctx.fillStyle = COL.accent; ctx.font = `600 ${Math.round(U * 0.03)}px "Barlow Condensed"`;
+  ctx.textBaseline = 'top';
+  ctx.fillText(`IRACING ${S.season.toUpperCase()} · WEEK ${st.sw}`, pad, y);
+  y += U * 0.04;
+  ctx.fillStyle = COL.ink; ctx.font = `700 ${Math.round(U * 0.07)}px Oswald`;
+  ctx.fillText(fit(heading.toUpperCase(), W - pad * 2), pad, y);
+  y += U * 0.085;
+  ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(U * 0.028)}px "Barlow Condensed"`;
+  ctx.fillText(`${L.weekLabel(S, st.sw)} · start times in GMT`, pad, y);
+  y += U * 0.05;
+  const foot = U * 0.06;
+  const avail = H - y - pad - foot;
+  const gap = Math.round(W * 0.008);
+  const minRh = Math.min(W, H) * 0.06;
+  // How many rows fit at a readable size; the rest are counted in a "+N more" line.
+  const maxPer = Math.max(1, Math.floor((avail + gap) / (minRh + gap)));
+  let shown = rows;
+  const more = rows.length - maxPer * cols;
+  if (more > 0) shown = rows.slice(0, maxPer * cols - 1);
+  const per = Math.ceil((shown.length + (more > 0 ? 1 : 0)) / cols) || 1;
+  const rh = Math.min(Math.min(W, H) * (size === 'story' ? 0.15 : 0.1), (avail - gap * (per - 1)) / per);
+  document.getElementById('warn').textContent = more > 0
+    ? `${rows.length} series won't fit on one card, so ${rows.length - shown.length} are left off. Pick a class or use My series.` : '';
+  const cw = (W - pad * 2 - (cols - 1) * pad * 0.5) / cols;
+  shown.forEach((r, i) => {
+    const c = Math.floor(i / per), x = pad + c * (cw + pad * 0.5), yy = y + (i % per) * (rh + gap);
+    ctx.fillStyle = COL.panel; rr(x, yy, cw, rh, rh * 0.14); ctx.fill();
+    ctx.fillStyle = L.CLASS_COLOR[r.s.cls]; rr(x, yy, rh * 0.09, rh, [rh * 0.14, 0, 0, rh * 0.14]); ctx.fill();
+    const bx = x + rh * 0.24, bs = rh * 0.5;
+    ctx.fillStyle = L.CLASS_COLOR[r.s.cls]; rr(bx, yy + (rh - bs) / 2, bs, bs, bs * 0.18); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = `700 ${Math.round(bs * 0.62)}px Oswald`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(r.s.cls, bx + bs / 2, yy + rh / 2 + 1);
+    ctx.textAlign = 'left';
+    const tx = bx + bs + rh * 0.22, right = x + cw - rh * 0.25;
+    const w = r.w[0];
+    // right column: duration + cadence
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = COL.ink; ctx.font = `700 ${Math.round(rh * 0.3)}px Oswald`;
+    const dur = w ? w.duration.toUpperCase() : 'OFF';
+    ctx.fillText(dur, right, yy + rh * 0.46);
+    ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(rh * 0.24)}px "Barlow Condensed"`;
+    const cad = r.s.cadence?.type === 'interval' ? `${r.s.label} · :${String(r.s.cadence.offset % 60).padStart(2, '0')}` : (r.s.cadence ? 'Set times' : '');
+    ctx.fillText(cad, right, yy + rh * 0.8);
+    const rw = Math.max(ctx.measureText(cad).width, (ctx.font = `700 ${Math.round(rh * 0.3)}px Oswald`, ctx.measureText(dur).width)) + rh * 0.3;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COL.ink; ctx.font = `500 ${Math.round(rh * 0.3)}px Oswald`;
+    ctx.fillText(fit(r.s.title, right - rw - tx), tx, yy + rh * 0.46);
+    ctx.fillStyle = w ? COL.muted : '#6b737e'; ctx.font = `500 ${Math.round(rh * 0.26)}px "Barlow Condensed"`;
+    const nxt = !w && r.next ? `Off this week · back W${r.next.sw}` : 'Off this week';
+    ctx.fillText(fit(w ? L.trackText(w).toUpperCase() + (w.rain ? '  ·  RAIN POSSIBLE' : '') : nxt.toUpperCase(), right - rw - tx), tx, yy + rh * 0.8);
+  });
+  if (more > 0) {
+    const i = shown.length, c = Math.floor(i / per), x = pad + c * (cw + pad * 0.5), yy = y + (i % per) * (rh + gap);
+    ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(rh * 0.3)}px "Barlow Condensed"`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(`+ ${rows.length - shown.length} more series at docgonzolabs.com/race-lab`, x + rh * 0.24, yy + rh / 2);
+  }
+  if (!rows.length) {
+    ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(W * 0.035)}px "Barlow Condensed"`;
+    ctx.fillText(st.mine ? 'Star series on the Schedule page first.' : 'No series match.', pad, y + 20);
+  }
+  ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round((size === 'wide' ? H * 0.72 : W) * 0.024)}px "Barlow Condensed"`; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`docgonzolabs.com/race-lab${S.status === 'preliminary' ? ' · preliminary schedule' : ''}`, pad, H - pad * 0.7);
+}
+
+filterBar(S, document.getElementById('filters'), draw);
+document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => {
+  size = b.dataset.size; document.querySelectorAll('[data-size]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(...last);
+});
+document.getElementById('heading').oninput = () => draw(...last);
+document.getElementById('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = `race-lab-week${last[0].sw}-${size}.png`;
+  a.href = cv.toDataURL('image/png'); a.click();
+};
+registerSW();
+</script>
+</body>
+</html>

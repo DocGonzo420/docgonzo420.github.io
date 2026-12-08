@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Lab overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+  /* Transparent page for an OBS Browser Source. */
+  html,body{margin:0;background:transparent;overflow:hidden}
+  body{font-family:"Barlow Condensed",system-ui,sans-serif;color:#f1f3f6;padding:var(--pad,12px)}
+  .card{display:inline-flex;align-items:stretch;background:rgba(15,18,22,var(--bgA,.86));border-radius:10px;overflow:hidden;
+        box-shadow:0 4px 18px rgba(0,0,0,.35);transform-origin:top left;transform:scale(var(--scale,1));transition:opacity .35s}
+  .card.fade{opacity:0}
+  .cls{width:44px;display:grid;place-items:center;font:700 26px Oswald;color:#111}
+  .body{padding:9px 16px 10px 14px;min-width:300px;max-width:720px}
+  .kick{font:600 14px/1 "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;color:var(--accent,#ff7a50)}
+  .name{font:500 26px/1.15 Oswald;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+  .track{font:500 19px/1.2 "Barlow Condensed";color:#b9c0ca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side{padding:9px 16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;background:rgba(255,255,255,.05)}
+  .when{font:700 26px/1.1 Oswald;font-variant-numeric:tabular-nums}
+  .sub{font:500 15px/1.2 "Barlow Condensed";color:#b9c0ca;text-transform:uppercase;letter-spacing:.06em}
+  .stack{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .stack .card{transform:none}
+  .stackwrap{transform-origin:top left;transform:scale(var(--scale,1))}
+  .msg{font:500 20px Oswald;background:rgba(15,18,22,.86);padding:10px 14px;border-radius:10px;display:inline-block}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+// Parameters:
+//   series=id1,id2  series to show (ids from the Race Lab links)
+//   layout=cycle|list  one card at a time (default) or all stacked
+//   every=8          seconds per card when cycling
+//   scale=1          size multiplier
+//   bg=0.86          background opacity, 0 to 1
+//   accent=ff7a50    accent color (hex, no #)
+//   clock=12|24      time format
+import * as L from './lib.js';
+import { loadSeason } from './ui.js';
+
+const P = new URLSearchParams(location.search);
+const S = await loadSeason();
+const ids = (P.get('series') || '').split(',').filter(Boolean);
+const list = ids.map(id => S.series.find(s => s.id === id)).filter(Boolean);
+const root = document.getElementById('root');
+const css = document.documentElement.style;
+if (P.get('scale')) css.setProperty('--scale', +P.get('scale') || 1);
+if (P.get('bg')) css.setProperty('--bgA', Math.min(1, Math.max(0, +P.get('bg'))));
+if (/^[0-9a-f]{3,8}$/i.test(P.get('accent') || '')) css.setProperty('--accent', '#' + P.get('accent'));
+const tf = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: P.get('clock') ? P.get('clock') !== '24' : undefined });
+const dtf = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: P.get('clock') ? P.get('clock') !== '24' : undefined });
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function countdown(ms) {
+  const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+}
+function card(s, now) {
+  const sw = L.weekAt(S, now), w = L.entry(s, sw), nx = L.nextStart(S, s, now);
+  const sameDay = nx && new Date(nx).toDateString() === new Date(now).toDateString();
+  const track = w ? `${esc(L.trackText(w))} · ${esc(w.duration)}${w.rain ? ' · rain possible' : ''}` : 'Off this week';
+  const side = nx
+    ? `<div class="when">${nx - now < 3600000 ? countdown(nx - now) : esc(sameDay ? tf.format(nx) : dtf.format(nx))}</div><div class="sub">${nx - now < 3600000 ? 'next start' : 'next race'}</div>`
+    : `<div class="sub">no race soon</div>`;
+  return `<div class="card"><div class="cls" style="background:${L.CLASS_COLOR[s.cls]}">${s.cls}</div>
+    <div class="body"><div class="kick">${esc(s.catShort)} · Week ${Math.max(1, Math.min(sw, S.weeks))}</div><div class="name">${esc(s.title)}</div><div class="track">${track}</div></div>
+    <div class="side">${side}</div></div>`;
+}
+
+let i = 0, shown = 0;
+function tick() {
+  const now = Date.now();
+  if (!list.length) { root.innerHTML = '<div class="msg">Add ?series= to this address. Build one on the Race Lab Stream page.</div>'; return; }
+  if (P.get('layout') === 'list') { root.innerHTML = `<div class="stackwrap"><div class="stack">${list.map(s => card(s, now)).join('')}</div></div>`; return; }
+  root.innerHTML = card(list[i % list.length], now);
+}
+tick();
+setInterval(tick, 1000);
+const every = Math.max(3, +P.get('every') || 8) * 1000;
+if (list.length > 1 && P.get('layout') !== 'list') setInterval(() => {
+  const c = root.querySelector('.card'); c?.classList.add('fade');
+  setTimeout(() => { i++; tick(); }, 350);
+}, every);
+// Reload the data every 6 hours so a long stream picks up a new week or season.
+setTimeout(() => location.reload(), 6 * 3600000);
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Lab · iRacing schedule</title>
+<meta name="description" content="This week's iRacing schedule at a glance: every series, track and race length, with start times in your own time zone.">
+<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <nav class="tabs">
+      <a href="./" aria-current="page">Schedule</a>
+      <a href="text.html">Text</a>
+      <a href="cards.html">Cards</a>
+      <a href="stream.html">Stream</a>
+      <a href="bot.html">Discord</a>
+    </nav>
+  </div>
+
+  <h1 id="title">iRacing schedule</h1>
+  <p class="sub" id="sub">Loading the schedule…</p>
+  <div id="note"></div>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View">
+      <button data-view="week" aria-pressed="true">Week</button>
+      <button data-view="soon" aria-pressed="false">Racing soon</button>
+    </div>
+    <div class="weekpick" id="weekpick">
+      <button id="prev" aria-label="Previous week">‹</button>
+      <div class="lbl" id="weeklbl">Week 1</div>
+      <button id="next" aria-label="Next week">›</button>
+    </div>
+    <div class="seg" id="soonpick" role="group" aria-label="Time window" hidden>
+      <button data-h="1" aria-pressed="true">1 hour</button>
+      <button data-h="3" aria-pressed="false">3 hours</button>
+      <button data-h="12" aria-pressed="false">12 hours</button>
+    </div>
+  </div>
+
+  <div class="bar chips" id="cats"></div>
+  <div class="bar">
+    <div class="chips" id="classes"></div>
+    <button class="chip" id="mine" aria-pressed="false">★ My series</button>
+    <input type="search" id="q" placeholder="Search series, car or track" aria-label="Search">
+  </div>
+
+  <main id="out" aria-live="polite"></main>
+
+  <footer>
+    <span id="src"></span>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab">Code on GitHub</a>
+    <a href="/">DocGonzo Labs</a>
+  </footer>
+</div>
+
+<script type="module">
+import * as L from './lib.js';
+import { loadSeason, getStars, toggleStar, el, smartTime, untilText, localDayTime, registerSW } from './ui.js';
+
+const P = new URLSearchParams(location.search);
+const S = await loadSeason();
+const state = {
+  view: P.get('view') === 'soon' ? 'soon' : 'week',
+  sw: +P.get('w') || L.defaultWeek(S),
+  cats: (P.get('cat') || '').split(',').map(L.catFrom).filter(Boolean),
+  classes: (P.get('cls') || '').toUpperCase().split(',').filter(c => L.CLASSES.includes(c)),
+  mine: P.get('mine') === '1',
+  q: P.get('q') || '',
+  hours: [1, 3, 12].includes(+P.get('h')) ? +P.get('h') : 1,
+  open: new Set((P.get('s') || '').split(',').filter(Boolean)),
+  ids: (P.get('ids') || '').split(',').filter(Boolean),
+};
+state.sw = Math.min(Math.max(state.sw, 1), S.weeks);
+const $ = id => document.getElementById(id);
+
+document.title = `Race Lab · iRacing ${S.season}`;
+$('title').textContent = `iRacing ${S.season}`;
+$('src').textContent = `${S.series.length} series · ${S.status === 'preliminary' ? 'preliminary schedule' : 'schedule'} from iRacing's PDF`;
+const liveW = L.weekAt(S, Date.now());
+if (liveW < 1) {
+  $('note').append(el('div', { class: 'note' },
+    `${S.season} starts ${new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(S.t1)} your time. Week 1 is shown below.`));
+} else if (liveW > S.weeks) {
+  $('note').append(el('div', { class: 'note' }, `${S.season} has finished. Week ${S.weeks} is shown below.`));
+}
+
+// Filters
+for (const c of L.CATS) {
+  $('cats').append(el('button', { class: 'chip', 'data-cat': c, 'aria-pressed': state.cats.includes(c) ? 'true' : 'false',
+    onclick: e => { flip(state.cats, c); e.target.setAttribute('aria-pressed', state.cats.includes(c)); render(); } }, L.CAT_SHORT[c]));
+}
+for (const c of L.CLASSES) {
+  $('classes').append(el('button', { class: 'chip cls', style: `--c:var(--${c})`, title: L.CLASS_NAME[c],
+    'aria-pressed': state.classes.includes(c) ? 'true' : 'false',
+    onclick: e => { flip(state.classes, c); e.target.setAttribute('aria-pressed', state.classes.includes(c)); render(); } }, c));
+}
+function flip(arr, v) { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); }
+$('mine').setAttribute('aria-pressed', state.mine);
+$('mine').onclick = () => { state.mine = !state.mine; state.ids = []; $('mine').setAttribute('aria-pressed', state.mine); render(); };
+$('q').value = state.q;
+$('q').oninput = () => { state.q = $('q').value.trim(); render(); };
+$('prev').onclick = () => { state.sw--; render(); };
+$('next').onclick = () => { state.sw++; render(); };
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { state.view = b.dataset.view; render(); });
+document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { state.hours = +b.dataset.h; render(); });
+
+function list() {
+  const ids = state.mine ? getStars() : state.ids.length ? state.ids : null;
+  return L.filterSeries(S, { cats: state.cats, classes: state.classes, ids, q: state.q });
+}
+
+function saveUrl() {
+  const p = new URLSearchParams();
+  if (state.view === 'soon') { p.set('view', 'soon'); if (state.hours !== 1) p.set('h', state.hours); }
+  else if (state.sw !== L.defaultWeek(S)) p.set('w', state.sw);
+  if (state.cats.length) p.set('cat', state.cats.map(c => c.toLowerCase().replace(/ /g, '')).join(','));
+  if (state.classes.length) p.set('cls', state.classes.join(','));
+  if (state.mine) p.set('mine', '1');
+  if (state.q) p.set('q', state.q);
+  if (state.ids.length && !state.mine) p.set('ids', state.ids.join(','));
+  if (state.open.size) p.set('s', [...state.open].join(','));
+  const s = p.toString();
+  history.replaceState(null, '', s ? '?' + s : location.pathname);
+}
+
+function starBtn(s) {
+  const on = getStars().includes(s.id);
+  return el('button', { class: 'star', 'aria-pressed': on, 'aria-label': (on ? 'Unstar ' : 'Star ') + s.name, title: 'Add to My series',
+    onclick: e => { e.stopPropagation(); const v = toggleStar(s.id); e.currentTarget.setAttribute('aria-pressed', v); e.currentTarget.textContent = v ? '★' : '☆'; if (state.mine) render(); } },
+    on ? '★' : '☆');
+}
+
+function detail(s, sw) {
+  const nx = L.nextStart(S, s, Date.now());
+  return el('div', { class: 'detail' },
+    el('dl', {},
+      el('dt', {}, 'Cars'), el('dd', {}, s.cars),
+      el('dt', {}, 'Races'), el('dd', {}, L.cadenceText(s)),
+      nx ? [el('dt', {}, 'Next start'), el('dd', {}, `${localDayTime(nx)} your time (${untilText(nx)})`)] : null,
+      el('dt', {}, 'Licence'), el('dd', {}, s.license.replace('-->', '→')),
+    ),
+    el('table', { class: 'weeks' },
+      el('tbody', {}, s.weeks.filter(w => w.sw >= 1 && w.sw <= S.weeks || s.weeks.every(x => x.sw < 1 || x.sw > S.weeks)).map(w =>
+        el('tr', { class: w.sw === sw ? 'now' : '' },
+          el('td', { class: 'n' }, `W${w.sw} · ${L.shortDate(w.date + 'T00:00:00Z')}`),
+          el('td', {}, L.trackText(w), w.rain ? ' 🌧️' : ''),
+          el('td', { class: 'n' }, w.duration))))),
+    el('p', {}, el('a', { href: `?s=${s.id}&q=${encodeURIComponent(s.name)}` }, 'Link to this series')),
+  );
+}
+
+function row(s, ws, sw, extraMeta) {
+  const off = !ws.length;
+  const r = el('div', { class: 'row' + (off ? ' off' : '') + (state.open.has(s.id) ? ' open' : ''), id: 's-' + s.id });
+  const nxt = off ? L.nextEntry(s, sw) : null;
+  const main = el('div', { class: 'main', role: 'button', tabindex: 0, 'aria-expanded': state.open.has(s.id) },
+    starBtn(s),
+    el('div', {},
+      el('div', { class: 'name' }, s.title),
+      el('div', { class: 'track' }, off
+        ? (nxt ? `Off this week · back W${nxt.sw} at ${nxt.circuit}` : 'Off this week')
+        : ws.map(w => [L.trackText(w), w.rain ? el('span', { class: 'rain', title: 'Rain possible' }, ' 🌧️') : '']))),
+    el('div', { class: 'meta' }, off ? '' : [el('b', {}, ws.map(w => w.duration).join(' / ')), extraMeta || s.label]));
+  const toggle = () => {
+    state.open.has(s.id) ? state.open.delete(s.id) : state.open.add(s.id);
+    r.classList.toggle('open'); main.setAttribute('aria-expanded', r.classList.contains('open'));
+    if (r.classList.contains('open') && !r.querySelector('.detail')) r.append(detail(s, sw));
+    saveUrl();
+  };
+  main.onclick = toggle;
+  main.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  r.append(main);
+  if (state.open.has(s.id)) r.append(detail(s, sw));
+  return r;
+}
+
+function renderWeek(out) {
+  const sw = state.sw, live = L.weekAt(S, Date.now()) === sw;
+  $('weeklbl').innerHTML = '';
+  $('weeklbl').append(`Week ${sw}`, el('small', {}, L.weekLabel(S, sw) + (live ? ' · this week' : '')));
+  $('prev').disabled = sw <= 1; $('next').disabled = sw >= S.weeks;
+  const groups = L.weekGroups(S, sw, list());
+  if (!groups.length) return out.append(el('p', { class: 'empty' }, state.mine && !getStars().length ? 'Star a series with ☆ to build My series.' : 'No series match these filters.'));
+  for (const g of groups) {
+    out.append(el('div', { class: 'group' }, el('span', { class: 'badge', style: `--c:var(--${g.cls})` }, g.cls), `${L.CAT_SHORT[g.cat]} · ${L.CLASS_NAME[g.cls]}`));
+    const box = el('div', { class: 'list' });
+    for (const r of g.rows) {
+      let meta = null;
+      if (live && r.w.length) { const n = L.nextStart(S, r.s); if (n) meta = `next ${smartTime(n)}`; }
+      box.append(row(r.s, r.w, sw, meta));
+    }
+    out.append(box);
+  }
+}
+
+function renderSoon(out) {
+  const now = Date.now();
+  const ups = L.upcoming(S, now - 60000, state.hours, list());
+  if (!ups.length) {
+    const any = L.upcoming(S, now, 24 * 8, list())[0];
+    return out.append(el('p', { class: 'empty' }, `Nothing starts in the next ${state.hours} hour${state.hours > 1 ? 's' : ''}.`,
+      any ? el('span', {}, el('br'), `Next up: ${any.s.name}, ${localDayTime(any.t)}.`) : ''));
+  }
+  const box = el('div', { class: 'list soon' });
+  for (const u of ups) {
+    const r = row(u.s, [u.w], L.weekAt(S, u.t), u.s.catShort);
+    r.querySelector('.star').replaceWith(el('div', { class: 'when' }, smartTime(u.t, now), el('small', {}, untilText(u.t, now))));
+    box.append(r);
+  }
+  out.append(box);
+}
+
+function render() {
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
+  document.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === state.hours));
+  $('weekpick').hidden = state.view !== 'week';
+  $('soonpick').hidden = state.view !== 'soon';
+  const n = getStars().length;
+  $('mine').textContent = n ? `★ My series (${n})` : '★ My series';
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ');
+  $('sub').textContent = state.view === 'week'
+    ? `Tracks, race lengths and start times for every series. Times are in your time zone (${tz}).`
+    : `Sessions starting soon, in your time zone (${tz}).`;
+  const out = $('out'); out.innerHTML = '';
+  if (state.ids.length && !state.mine) out.append(el('div', { class: 'note' }, `Showing ${state.ids.length} picked series. `,
+    el('a', { href: '#', onclick: e => { e.preventDefault(); state.ids = []; render(); } }, 'Show all')));
+  state.view === 'week' ? renderWeek(out) : renderSoon(out);
+  saveUrl();
+}
+render();
+if (state.open.size) document.getElementById('s-' + [...state.open][0])?.scrollIntoView({ block: 'center' });
+setInterval(() => { if (state.view === 'soon') render(); }, 30000);
+registerSW();
+</script>
+</body>
+</html>

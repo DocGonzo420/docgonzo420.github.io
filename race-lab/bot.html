@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Lab · Discord bot</title>
+<meta name="description" content="Slash commands for the iRacing schedule in your Discord server, running free on Cloudflare.">
+<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  ol.steps{padding-left:22px}
+  ol.steps>li{margin:0 0 12px}
+  ol.steps ul{margin:4px 0;padding-left:18px;color:var(--muted)}
+  table.cmds{width:100%;border-collapse:collapse;font-size:.92rem}
+  table.cmds td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+  table.cmds td:first-child{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <nav class="tabs">
+      <a href="./">Schedule</a>
+      <a href="text.html">Text</a>
+      <a href="cards.html">Cards</a>
+      <a href="stream.html">Stream</a>
+      <a href="bot.html" aria-current="page">Discord</a>
+    </nav>
+  </div>
+  <h1>Discord bot</h1>
+  <p class="sub">Slash commands that answer from the same schedule as this site. It runs as a free Cloudflare Worker, so there's no server to keep on. Start times show in each person's own time zone.</p>
+
+  <section class="panel">
+    <h2>Commands</h2>
+    <table class="cmds"><tbody>
+      <tr><td><code>/week</code></td><td>This week's tracks for a category or class. Add <code>week:</code> for another week.</td></tr>
+      <tr><td><code>/next</code></td><td>Sessions starting in the next 1 to 6 hours, filtered by category or class.</td></tr>
+      <tr><td><code>/series</code></td><td>One series: this week's track, next start, cars and all 12 weeks. Names fill in as you type.</td></tr>
+      <tr><td><code>/track</code></td><td>Every series racing at a track this week.</td></tr>
+    </tbody></table>
+    <p style="margin-top:10px">Every command takes <code>private:true</code> to answer only you. An optional post goes to a channel each Tuesday just after the weekly rollover.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Set it up (about 15 minutes, all in the browser)</h2>
+    <ol class="steps">
+      <li><b>Make the Discord app.</b> At <a href="https://discord.com/developers/applications">discord.com/developers/applications</a>, choose New Application and name it Race Lab.
+        <ul><li>On General Information, copy the <b>Application ID</b> and <b>Public Key</b>.</li>
+            <li>On Bot, reset the token and copy the <b>Token</b>. Keep it private.</li></ul></li>
+      <li><b>Make the Worker.</b> In the Cloudflare dashboard, open Workers &amp; Pages, create a Worker from the Hello World starter, name it <code>race-lab-bot</code> and deploy it.</li>
+      <li><b>Paste the bot code.</b> Open the Worker's code editor, delete what's there, paste all of <a href="bot/dist/worker.js">bot/dist/worker.js</a>, and deploy.</li>
+      <li><b>Add the secrets.</b> In the Worker's Settings, under Variables and Secrets, add these as <b>Secret</b> type:
+        <ul><li><code>DISCORD_PUBLIC_KEY</code>, <code>DISCORD_APP_ID</code>, <code>DISCORD_BOT_TOKEN</code> from step 1</li>
+            <li><code>SETUP_KEY</code>: any long password you make up, used once in the next step</li></ul></li>
+      <li><b>Register the commands.</b> Open <code>https://race-lab-bot.&lt;your-subdomain&gt;.workers.dev/setup?key=&lt;SETUP_KEY&gt;</code>. It should say it registered 4 commands. The Worker's address is on its overview page.</li>
+      <li><b>Point Discord at the Worker.</b> Back on General Information, paste the Worker's address (no <code>/setup</code>) into <b>Interactions Endpoint URL</b> and save. Discord checks it on the spot.</li>
+      <li><b>Add it to your server.</b> On Installation, use the install link with the <code>applications.commands</code> scope and pick your server.</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>Optional: Tuesday post</h2>
+    <ol class="steps">
+      <li>In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and copy its URL.</li>
+      <li>Add it to the Worker as a secret named <code>WEBHOOK_URL</code>.</li>
+      <li>Add a plain variable <code>POST_CATEGORIES</code> to limit the post, for example <code>sportscar,formula</code>. Leave it out to post every category (about 8 messages). <code>POST_CLASSES</code> (like <code>B,A</code>) and <code>POST_SERIES</code> (series ids from Race Lab links) work too.</li>
+      <li>In the Worker's Settings, under Triggers, add the cron <code>5 0 * * TUE</code>. That's 00:05 GMT Tuesday, 7:05 PM Monday Eastern.</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>Stream Deck text</h2>
+    <p>Once the Worker is up, <code>/text/next?series=&lt;id&gt;&amp;tz=America/New_York</code> on its address returns one plain line per series, such as "Global Mazda MX-5 Cup by Fanatec: Lime Rock Park 12 mins, next in 14 min". Any Stream Deck plugin that shows text from a web address can use it. Series ids are in the links on the Stream page.</p>
+  </section>
+
+  <footer>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab/bot">Bot code on GitHub</a>
+    <a href="/">DocGonzo Labs</a>
+  </footer>
+</div>
+<script type="module">import { registerSW } from './ui.js'; registerSW();</script>
+</body>
+</html>

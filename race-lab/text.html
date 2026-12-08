@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Lab · Text overviews</title>
+<meta name="description" content="Copy-ready iRacing week overviews for Discord, Reddit or plain text.">
+<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <nav class="tabs">
+      <a href="./">Schedule</a>
+      <a href="text.html" aria-current="page">Text</a>
+      <a href="cards.html">Cards</a>
+      <a href="stream.html">Stream</a>
+      <a href="bot.html">Discord</a>
+    </nav>
+  </div>
+  <h1>Text overviews</h1>
+  <p class="sub">Pick a week and the series you want, then copy the text. Discord posts are split to fit its 2,000 character limit.</p>
+
+  <div id="filters"></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Format">
+      <button data-style="discord" aria-pressed="true">Discord</button>
+      <button data-style="reddit" aria-pressed="false">Reddit</button>
+      <button data-style="plain" aria-pressed="false">Plain text</button>
+    </div>
+    <button class="chip" id="off" aria-pressed="true">Show series that are off</button>
+  </div>
+  <main id="out"></main>
+
+  <footer>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab">Code on GitHub</a>
+    <a href="/">DocGonzo Labs</a>
+  </footer>
+</div>
+<script type="module">
+import * as L from './lib.js';
+import { loadSeason, el, copy, registerSW } from './ui.js';
+import { filterBar } from './filters.js';
+
+const S = await loadSeason();
+let style = 'discord', showOff = true, last = null;
+const out = document.getElementById('out');
+function render(st, list) {
+  last = [st, list];
+  out.innerHTML = '';
+  if (!list.length) return out.append(el('p', { class: 'empty' }, 'No series match these filters.'));
+  const msgs = L.overview(S, st.sw, list, style, { showOff });
+  msgs.forEach((m, i) => out.append(el('div', { class: 'panel' },
+    el('div', { class: 'bar', style: 'justify-content:space-between;margin:0' },
+      el('strong', {}, msgs.length > 1 ? `Message ${i + 1} of ${msgs.length}` : 'Overview'),
+      el('span', { style: 'color:var(--muted);font-size:.85rem' }, `${m.length.toLocaleString()} characters`),
+      el('button', { class: 'btn', onclick: () => copy(m) }, 'Copy')),
+    el('pre', { class: 'out' }, m))));
+}
+filterBar(S, document.getElementById('filters'), render);
+document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => {
+  style = b.dataset.style;
+  document.querySelectorAll('[data-style]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render(...last);
+});
+document.getElementById('off').onclick = e => { showOff = !showOff; e.target.setAttribute('aria-pressed', showOff); render(...last); };
+registerSW();
+</script>
+</body>
+</html>
