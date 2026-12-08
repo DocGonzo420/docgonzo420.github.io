@@ -16,4 +16,4 @@ Every Race Lab page, the overlay and the Discord bot read one file per season in
 `build_cards.py` and `render.py` make the four weekly overview PNGs (GT 1 of 2, GT 2 of 2, Formula, Oval). See `CARDS.md`.
 
 ## What's in a season file
-`series[]`: `id`, `title`, `cat`, `cls`, `fixed`, `cars`, `license`, `schedule` (as printed), `label`, `cadence` (`interval` with minutes `every` and `offset` from 00:00 GMT, or `slots` of `[weekday, hour GMT]` with Monday = 0), and `weeks[]` with `sw` (season week), `week` (the series' own week number), `date`, `circuit`, `config`, `duration`, `rain`.
+`series[]`: `id`, `title`, `cat`, `cls`, `fixed`, `cars`, `license`, `schedule` (as printed), `label`, `cadence` (`interval` with minutes `every` and `offset` from 00:00 GMT, plus `hour: false` when the schedule gives only the minute of an every-2-hours series, so the start hour is unknown and only the minute is shown; or `slots` of `[weekday, hour GMT]` with Monday = 0), and `weeks[]` with `sw` (season week), `week` (the series' own week number), `date`, `circuit`, `config`, `duration`, `rain`.

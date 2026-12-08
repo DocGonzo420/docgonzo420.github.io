@@ -75,6 +75,7 @@ table.weeks td.n{color:var(--muted);white-space:nowrap;width:1%}
 .soon .when{font:700 1.02rem var(--f-mono)}
 .soon .when small{display:block;font:500 .78rem var(--f-body);color:var(--muted)}
 .empty{color:var(--muted);padding:24px 4px;text-align:center}
+.hint{color:var(--muted);font-size:.88rem;margin:4px 4px 8px}
 footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px 18px}
 footer a{color:inherit}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}

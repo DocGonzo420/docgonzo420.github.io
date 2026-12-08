@@ -60,14 +60,19 @@ export function cmdNext(S, i, now = Date.now()) {
   const hours = Math.min(Math.max(opt(i, 'hours') || 1, 1), 6);
   const list = L.filterSeries(S, { cats: cat ? [cat] : [], classes: cls ? [cls] : [] });
   const ups = L.upcoming(S, now, hours, list);
+  const mins = L.minuteOnly(S, now, list);
   const label = [cat && L.CAT_SHORT[cat], cls && L.CLASS_NAME[cls]].filter(Boolean).join(' · ');
+  // Every-2-hours series whose start hour the schedule doesn't give: minute only.
+  const minLines = mins.length ? ['', "**Every 2 hours, hour not listed** (the schedule gives only the minute, in GMT)",
+    ...mins.map(u => `${L.minuteMark(u.s.cadence.offset)} ${L.CLASS_EMOJI[u.s.cls]} **${u.s.title}** · ${L.trackText(u.w)} · ${u.w.duration}`)] : [];
   if (!ups.length) {
     const n = L.upcoming(S, now, 24 * 8, list)[0];
-    return [`Nothing${label ? ` in ${label}` : ''} starts in the next ${hours} hour${hours > 1 ? 's' : ''}.` +
-      (n ? ` Next up: **${n.s.title}** ${ts(n.t, 'F')} (${ts(n.t, 'R')}).` : '')];
+    const head = `Nothing${label ? ` in ${label}` : ''} with a known start time starts in the next ${hours} hour${hours > 1 ? 's' : ''}.` +
+      (n ? ` Next up: **${n.s.title}** ${ts(n.t, 'F')} (${ts(n.t, 'R')}).` : '');
+    return minLines.length ? L.chunk(head, minLines, 1900).map(m => m.replace(/\n\n/g, '\n')) : [head];
   }
   const lines = ups.map(u => `${ts(u.t)} ${L.CLASS_EMOJI[u.s.cls]} **${u.s.title}** · ${L.trackText(u.w)} · ${u.w.duration}`);
-  return L.chunk(`**Starting in the next ${hours} hour${hours > 1 ? 's' : ''}${label ? ` · ${label}` : ''}** (times show in your time zone)`, lines, 1900)
+  return L.chunk(`**Starting in the next ${hours} hour${hours > 1 ? 's' : ''}${label ? ` · ${label}` : ''}** (times show in your time zone)`, [...lines, ...minLines], 1900)
     .map(m => m.replace(/\n\n/g, '\n'));
 }
 
@@ -177,9 +182,11 @@ export function textNext(S, url, now = Date.now()) {
   let tz = url.searchParams.get('tz') || 'UTC';
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { tz = 'UTC'; }
   const fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const minFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, minute: '2-digit' });
   const lines = ids.map(id => S.series.find(s => s.id === id)).filter(Boolean).map(s => {
     const w = L.entry(s, L.weekAt(S, now)), n = L.nextStart(S, s, now);
     const mins = n ? Math.round((n - now) / 60000) : null;
+    if (w && L.hourUnknown(s)) return `${s.name}: ${w.circuit} ${w.duration}, every 2 h at :${minFmt.format(Date.UTC(2026, 0, 1, 0, s.cadence.offset % 60)).padStart(2, '0')}`;
     return `${s.name}: ${w ? `${w.circuit} ${w.duration}` : 'off'}${n ? `, next ${mins < 60 ? `in ${mins} min` : fmt.format(n)}` : ''}`;
   });
   return new Response(lines.join('\n') || 'Add ?series=<id>', {

@@ -66,12 +66,25 @@ export function weekLabel(season, sw) {
   return `${shortDate(weekStart(season, sw))} – ${shortDate(weekEnd(season, sw))}`;
 }
 
+// Most "every 2 hours" series list only the minute, not whether they start
+// on even or odd GMT hours. Those have cadence.hour === false and get no exact
+// start times anywhere; pages show the minute and "every 2 hours" instead.
+export function hourUnknown(s) { return s.cadence?.type === 'interval' && s.cadence.hour === false; }
+export function minuteMark(min) { return ':' + String(((min % 60) + 60) % 60).padStart(2, '0'); }
+
+// Series in `list` that race this week but have no known start hour.
+export function minuteOnly(season, from = Date.now(), list = season.series) {
+  const sw = weekAt(season, from), m = new Date(+from).getUTCMinutes();
+  return list.filter(hourUnknown).map(s => ({ s, w: entry(s, sw) })).filter(x => x.w)
+    .sort((a, b) => ((a.s.cadence.offset - m + 60) % 60) - ((b.s.cadence.offset - m + 60) % 60) || a.s.name.localeCompare(b.s.name));
+}
+
 // Session start times for one series between two moments. Only weeks that
 // have a race entry count, so off weeks and biweekly series come out right.
 export function startsBetween(season, s, from, to, limit = 500) {
   const out = [];
   const c = s.cadence;
-  if (!c) return out;
+  if (!c || hourUnknown(s)) return out;
   from = +from; to = +to;
   if (c.type === 'interval') {
     const step = c.every * 60000, off = c.offset * 60000;
@@ -147,6 +160,7 @@ function hhmm(min) { return `${String(Math.floor(min / 60)).padStart(2, '0')}:${
 export function cadenceText(s) {
   const c = s.cadence;
   if (!c) return s.schedule;
+  if (hourUnknown(s)) return `Every 2 hours at ${minuteMark(c.offset)} past (GMT). The schedule doesn't say which hours.`;
   if (c.type === 'interval') return `${s.label}, first at ${hhmm(c.offset)} GMT`;
   return s.label;
 }

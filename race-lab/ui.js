@@ -65,3 +65,8 @@ export function registerSW() {
     navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {});
   }
 }
+
+// The minute past the hour, in the viewer's time zone, for a GMT minute.
+export function localMinute(min) {
+  return ':' + new Intl.DateTimeFormat(undefined, { minute: '2-digit' }).format(Date.UTC(2026, 0, 1, 0, min % 60)).padStart(2, '0');
+}

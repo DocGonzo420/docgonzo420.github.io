@@ -40,7 +40,7 @@
 //   accent=ff7a50    accent color (hex, no #)
 //   clock=12|24      time format
 import * as L from './lib.js';
-import { loadSeason } from './ui.js';
+import { loadSeason, localMinute } from './ui.js';
 
 const P = new URLSearchParams(location.search);
 const S = await loadSeason();
@@ -63,7 +63,9 @@ function card(s, now) {
   const sw = L.weekAt(S, now), w = L.entry(s, sw), nx = L.nextStart(S, s, now);
   const sameDay = nx && new Date(nx).toDateString() === new Date(now).toDateString();
   const track = w ? `${esc(L.trackText(w))} · ${esc(w.duration)}${w.rain ? ' · rain possible' : ''}` : 'Off this week';
-  const side = nx
+  const side = w && L.hourUnknown(s)
+    ? `<div class="when">${localMinute(s.cadence.offset)}</div><div class="sub">every 2 hours</div>`
+    : nx
     ? `<div class="when">${nx - now < 3600000 ? countdown(nx - now) : esc(sameDay ? tf.format(nx) : dtf.format(nx))}</div><div class="sub">${nx - now < 3600000 ? 'next start' : 'next race'}</div>`
     : `<div class="sub">no race soon</div>`;
   return `<div class="card"><div class="cls" style="background:${L.CLASS_COLOR[s.cls]}">${s.cls}</div>

@@ -41,7 +41,11 @@ def cadence(f):
     off = int(m.group(1)) if m else 30 if 'half past' in fl else 15 if '15 past' in fl else 0
     if every == 30: off %= 30
     if 'odd' in fl: off += 60
-    return dict(type='interval', every=every, offset=off)
+    c = dict(type='interval', every=every, offset=off)
+    # Most "every 2 hours" lines give only the minute, not whether races start
+    # on even or odd GMT hours. Mark those so nothing shows a guessed hour.
+    if every == 120 and not re.search(r'\b(odd|even)\b', fl): c['hour'] = False
+    return c
 
 def label(c, f):
     if not c: return f

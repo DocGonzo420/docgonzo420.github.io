@@ -1,6 +1,6 @@
 // Race Lab offline cache. Pages and code: cache first, refreshed in the background.
 // Season data: network first, so a schedule update shows up on the next load.
-const CACHE = 'race-lab-v1';
+const CACHE = 'race-lab-v2';
 const SHELL = ['./', 'index.html', 'text.html', 'cards.html', 'stream.html', 'bot.html', 'overlay.html',
   'style.css', 'lib.js', 'ui.js', 'filters.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'data/seasons.json'];

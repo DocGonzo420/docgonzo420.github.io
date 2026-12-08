@@ -79,10 +79,20 @@ function shortDate(d) {
 function weekLabel(season, sw) {
   return `${shortDate(weekStart(season, sw))} \u2013 ${shortDate(weekEnd(season, sw))}`;
 }
+function hourUnknown(s) {
+  return s.cadence?.type === "interval" && s.cadence.hour === false;
+}
+function minuteMark(min) {
+  return ":" + String((min % 60 + 60) % 60).padStart(2, "0");
+}
+function minuteOnly(season, from = Date.now(), list = season.series) {
+  const sw = weekAt(season, from), m = (/* @__PURE__ */ new Date(+from)).getUTCMinutes();
+  return list.filter(hourUnknown).map((s) => ({ s, w: entry(s, sw) })).filter((x) => x.w).sort((a, b) => (a.s.cadence.offset - m + 60) % 60 - (b.s.cadence.offset - m + 60) % 60 || a.s.name.localeCompare(b.s.name));
+}
 function startsBetween(season, s, from, to, limit = 500) {
   const out = [];
   const c = s.cadence;
-  if (!c) return out;
+  if (!c || hourUnknown(s)) return out;
   from = +from;
   to = +to;
   if (c.type === "interval") {
@@ -150,6 +160,7 @@ function hhmm(min) {
 function cadenceText(s) {
   const c = s.cadence;
   if (!c) return s.schedule;
+  if (hourUnknown(s)) return `Every 2 hours at ${minuteMark(c.offset)} past (GMT). The schedule doesn't say which hours.`;
   if (c.type === "interval") return `${s.label}, first at ${hhmm(c.offset)} GMT`;
   return s.label;
 }
@@ -321,13 +332,20 @@ function cmdNext(S, i, now = Date.now()) {
   const hours = Math.min(Math.max(opt(i, "hours") || 1, 1), 6);
   const list = filterSeries(S, { cats: cat ? [cat] : [], classes: cls2 ? [cls2] : [] });
   const ups = upcoming(S, now, hours, list);
+  const mins = minuteOnly(S, now, list);
   const label = [cat && CAT_SHORT[cat], cls2 && CLASS_NAME[cls2]].filter(Boolean).join(" \xB7 ");
+  const minLines = mins.length ? [
+    "",
+    "**Every 2 hours, hour not listed** (the schedule gives only the minute, in GMT)",
+    ...mins.map((u) => `${minuteMark(u.s.cadence.offset)} ${CLASS_EMOJI[u.s.cls]} **${u.s.title}** \xB7 ${trackText(u.w)} \xB7 ${u.w.duration}`)
+  ] : [];
   if (!ups.length) {
     const n = upcoming(S, now, 24 * 8, list)[0];
-    return [`Nothing${label ? ` in ${label}` : ""} starts in the next ${hours} hour${hours > 1 ? "s" : ""}.` + (n ? ` Next up: **${n.s.title}** ${ts(n.t, "F")} (${ts(n.t, "R")}).` : "")];
+    const head = `Nothing${label ? ` in ${label}` : ""} with a known start time starts in the next ${hours} hour${hours > 1 ? "s" : ""}.` + (n ? ` Next up: **${n.s.title}** ${ts(n.t, "F")} (${ts(n.t, "R")}).` : "");
+    return minLines.length ? chunk(head, minLines, 1900).map((m) => m.replace(/\n\n/g, "\n")) : [head];
   }
   const lines = ups.map((u) => `${ts(u.t)} ${CLASS_EMOJI[u.s.cls]} **${u.s.title}** \xB7 ${trackText(u.w)} \xB7 ${u.w.duration}`);
-  return chunk(`**Starting in the next ${hours} hour${hours > 1 ? "s" : ""}${label ? ` \xB7 ${label}` : ""}** (times show in your time zone)`, lines, 1900).map((m) => m.replace(/\n\n/g, "\n"));
+  return chunk(`**Starting in the next ${hours} hour${hours > 1 ? "s" : ""}${label ? ` \xB7 ${label}` : ""}** (times show in your time zone)`, [...lines, ...minLines], 1900).map((m) => m.replace(/\n\n/g, "\n"));
 }
 function findSeries(S, q) {
   q = String(q || "").toLowerCase().trim();
@@ -433,9 +451,11 @@ function textNext(S, url, now = Date.now()) {
     tz = "UTC";
   }
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit" });
+  const minFmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, minute: "2-digit" });
   const lines = ids.map((id) => S.series.find((s) => s.id === id)).filter(Boolean).map((s) => {
     const w = entry(s, weekAt(S, now)), n = nextStart(S, s, now);
     const mins = n ? Math.round((n - now) / 6e4) : null;
+    if (w && hourUnknown(s)) return `${s.name}: ${w.circuit} ${w.duration}, every 2 h at :${minFmt.format(Date.UTC(2026, 0, 1, 0, s.cadence.offset % 60)).padStart(2, "0")}`;
     return `${s.name}: ${w ? `${w.circuit} ${w.duration}` : "off"}${n ? `, next ${mins < 60 ? `in ${mins} min` : fmt.format(n)}` : ""}`;
   });
   return new Response(lines.join("\n") || "Add ?series=<id>", {

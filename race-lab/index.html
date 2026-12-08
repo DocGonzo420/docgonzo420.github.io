@@ -67,7 +67,7 @@
 
 <script type="module">
 import * as L from './lib.js';
-import { loadSeason, getStars, toggleStar, el, smartTime, untilText, localDayTime, registerSW } from './ui.js';
+import { loadSeason, getStars, toggleStar, el, smartTime, untilText, localDayTime, localMinute, registerSW } from './ui.js';
 
 const P = new URLSearchParams(location.search);
 const S = await loadSeason();
@@ -198,7 +198,10 @@ function renderWeek(out) {
     const box = el('div', { class: 'list' });
     for (const r of g.rows) {
       let meta = null;
-      if (live && r.w.length) { const n = L.nextStart(S, r.s); if (n) meta = `next ${smartTime(n)}`; }
+      if (live && r.w.length) {
+        if (L.hourUnknown(r.s)) meta = `${localMinute(r.s.cadence.offset)} every 2 hours`;
+        else { const n = L.nextStart(S, r.s); if (n) meta = `next ${smartTime(n)}`; }
+      }
       box.append(row(r.s, r.w, sw, meta));
     }
     out.append(box);
@@ -208,18 +211,31 @@ function renderWeek(out) {
 function renderSoon(out) {
   const now = Date.now();
   const ups = L.upcoming(S, now - 60000, state.hours, list());
+  const mins = L.minuteOnly(S, now, list());
   if (!ups.length) {
     const any = L.upcoming(S, now, 24 * 8, list())[0];
-    return out.append(el('p', { class: 'empty' }, `Nothing starts in the next ${state.hours} hour${state.hours > 1 ? 's' : ''}.`,
+    out.append(el('p', { class: 'empty' }, `Nothing with a known start time starts in the next ${state.hours} hour${state.hours > 1 ? 's' : ''}.`,
       any ? el('span', {}, el('br'), `Next up: ${any.s.name}, ${localDayTime(any.t)}.`) : ''));
+  } else {
+    const box = el('div', { class: 'list soon' });
+    for (const u of ups) {
+      const r = row(u.s, [u.w], L.weekAt(S, u.t), u.s.catShort);
+      r.querySelector('.star').replaceWith(el('div', { class: 'when' }, smartTime(u.t, now), el('small', {}, untilText(u.t, now))));
+      box.append(r);
+    }
+    out.append(box);
   }
-  const box = el('div', { class: 'list soon' });
-  for (const u of ups) {
-    const r = row(u.s, [u.w], L.weekAt(S, u.t), u.s.catShort);
-    r.querySelector('.star').replaceWith(el('div', { class: 'when' }, smartTime(u.t, now), el('small', {}, untilText(u.t, now))));
-    box.append(r);
+  if (!mins.length) return;
+  // Every-2-hours series whose start hour the schedule doesn't give: minute only.
+  out.append(el('div', { class: 'group' }, 'Every 2 hours, hour not listed'),
+    el('p', { class: 'hint' }, "The schedule gives only the minute for these, not which hours. Each races at that minute every 2 hours."));
+  const box2 = el('div', { class: 'list soon' });
+  for (const u of mins) {
+    const r = row(u.s, [u.w], L.weekAt(S, now), u.s.catShort);
+    r.querySelector('.star').replaceWith(el('div', { class: 'when' }, localMinute(u.s.cadence.offset), el('small', {}, 'every 2 h')));
+    box2.append(r);
   }
-  out.append(box);
+  out.append(box2);
 }
 
 function render() {
