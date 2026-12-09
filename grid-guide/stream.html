@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Guide · Stream tools</title>
+<meta name="description" content="An OBS overlay with the track and next start for your iRacing series, plus Stream Deck links.">
+<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .pick{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+  .pick label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:.92rem}
+  .preview{border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#6b6f77 0 25%,#4f535a 0 50%) 0 0/20px 20px}
+  .preview iframe{width:100%;height:150px;border:0;display:block}
+  .url{display:flex;gap:8px;align-items:center}
+  .url code{flex:1;overflow:auto;white-space:nowrap;padding:8px 10px}
+  ol{margin:6px 0 4px;padding-left:20px}
+  ol li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="/"><span>DG</span>Grid Guide</a>
+    <nav class="tabs">
+      <a href="./">Schedule</a>
+      <a href="text.html">Text</a>
+      <a href="cards.html">Cards</a>
+      <a href="stream.html" aria-current="page">Stream</a>
+      <a href="bot.html">Discord</a>
+    </nav>
+  </div>
+  <h1>Stream tools</h1>
+  <p class="sub">An OBS overlay that shows the series you're racing, this week's track and a countdown to the next start, plus links for Stream Deck buttons. Most every-2-hours series show only their minute, because the schedule doesn't say which hours they start.</p>
+
+  <section class="panel">
+    <h2>1. Pick your series</h2>
+    <p>Your starred series are ticked. Search to add others.</p>
+    <input type="search" id="q" placeholder="Search series" aria-label="Search series" style="width:100%">
+    <div class="pick" id="pick"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. OBS overlay</h2>
+    <div class="grid2">
+      <label class="field">Layout
+        <select id="layout"><option value="cycle">One at a time</option><option value="list">All stacked</option></select></label>
+      <label class="field">Seconds per series
+        <input type="text" id="every" value="8" inputmode="numeric"></label>
+      <label class="field">Size
+        <select id="scale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="0.8">80%</option></select></label>
+      <label class="field">Clock
+        <select id="clock"><option value="">Computer setting</option><option value="12">12 hour</option><option value="24">24 hour</option></select></label>
+    </div>
+    <div class="preview" style="margin-top:12px"><iframe id="frame" title="Overlay preview"></iframe></div>
+    <div class="url" style="margin-top:10px"><code id="ourl"></code><button class="btn" id="ocopy">Copy</button></div>
+    <ol>
+      <li>In OBS, add a <b>Browser</b> source and paste the address into URL.</li>
+      <li>Set width to 900 and height to 140 (taller for All stacked, about 110 per series).</li>
+      <li>Leave Custom CSS empty. The background is already see-through.</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>3. Stream Deck buttons</h2>
+    <p>In the Stream Deck app, drag the <b>Website</b> action (under System) onto a key and paste one of these.</p>
+    <div id="deck"></div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/grid-guide">Code on GitHub</a>
+    <a href="/">DocGonzo Labs</a>
+  </footer>
+</div>
+<script type="module">
+import * as L from './lib.js';
+import { loadSeason, el, copy, getStars, registerSW } from './ui.js';
+
+const S = await loadSeason();
+const picked = new Set(getStars().filter(id => S.series.some(s => s.id === id)));
+const base = new URL('./', location.href).href;
+const $ = id => document.getElementById(id);
+
+function drawPick() {
+  const q = $('q').value.trim();
+  const list = q ? L.sortSeries(L.filterSeries(S, { q })) : L.sortSeries(S.series).sort((a, b) => picked.has(b.id) - picked.has(a.id));
+  $('pick').innerHTML = '';
+  for (const s of list.slice(0, 80)) {
+    $('pick').append(el('label', {},
+      el('input', { type: 'checkbox', checked: picked.has(s.id), onchange: e => { e.target.checked ? picked.add(s.id) : picked.delete(s.id); update(); } }),
+      el('span', { class: 'badge', style: `--c:var(--${s.cls})` }, s.cls), `${s.title}`,
+      el('span', { style: 'color:var(--muted)' }, ` · ${s.catShort}`)));
+  }
+}
+
+function update() {
+  const ids = [...picked];
+  const p = new URLSearchParams();
+  if (ids.length) p.set('series', ids.join(','));
+  if ($('layout').value === 'list') p.set('layout', 'list');
+  const every = parseInt($('every').value, 10); if (every && every !== 8) p.set('every', every);
+  if ($('scale').value !== '1') p.set('scale', $('scale').value);
+  if ($('clock').value) p.set('clock', $('clock').value);
+  const url = base + 'overlay.html?' + p.toString().replace(/%2C/g, ',');
+  $('ourl').textContent = url;
+  if ($('frame').dataset.src !== url) { $('frame').dataset.src = url; $('frame').src = url; }
+  $('frame').style.height = ($('layout').value === 'list' ? Math.max(1, ids.length) * 92 + 30 : 130) * (+$('scale').value) + 'px';
+
+  const idq = ids.length ? 'ids=' + ids.join(',') : '';
+  const links = [
+    ['This week, my series', base + (idq ? '?' + idq : '')],
+    ['Racing in the next hour', base + '?view=soon' + (idq ? '&' + idq : '')],
+    ['Racing in the next 3 hours', base + '?view=soon&h=3' + (idq ? '&' + idq : '')],
+    ['Text overview to copy', base + 'text.html'],
+    ...ids.map(id => { const s = S.series.find(x => x.id === id); return [s.title, `${base}?ids=${id}&s=${id}`]; }),
+  ];
+  $('deck').innerHTML = '';
+  for (const [name, url] of links) {
+    $('deck').append(el('div', { class: 'url', style: 'margin:6px 0' },
+      el('span', { style: 'min-width:190px;font-weight:600;font-size:.9rem' }, name), el('code', {}, url),
+      el('button', { class: 'btn ghost', onclick: () => copy(url) }, 'Copy')));
+  }
+}
+
+$('q').oninput = drawPick;
+for (const id of ['layout', 'every', 'scale', 'clock']) $(id).oninput = update;
+$('ocopy').onclick = () => copy($('ourl').textContent);
+drawPick(); update();
+registerSW();
+</script>
+</body>
+</html>

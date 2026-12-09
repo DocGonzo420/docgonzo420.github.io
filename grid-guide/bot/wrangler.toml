@@ -1,0 +1,20 @@
+name = "grid-guide-bot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+DATA_BASE = "https://docgonzolabs.com/grid-guide/data/"
+# What the Tuesday post covers. Leave empty for everything (8 or so messages).
+# Categories: sportscar, formula, oval, dirtoval, dirtroad, unranked. Classes: R,D,C,B,A.
+POST_CATEGORIES = ""
+POST_CLASSES = ""
+# Or list series ids (from Grid Guide links), comma separated.
+POST_SERIES = ""
+
+# Tuesday 00:05 GMT, just after the weekly rollover (Monday 7:05 PM Eastern).
+[triggers]
+crons = ["5 0 * * TUE"]
+
+# Secrets, set with `npx wrangler secret put NAME` (never put them in this file):
+#   DISCORD_PUBLIC_KEY  from the Discord Developer Portal, General Information
+#   WEBHOOK_URL         optional, a channel webhook for the Tuesday post
