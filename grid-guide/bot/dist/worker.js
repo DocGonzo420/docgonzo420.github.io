@@ -1,4 +1,4 @@
-// Built from race-lab/bot/worker.js + race-lab/lib.js. Paste this whole file into the Cloudflare dashboard editor.
+// Built from grid-guide/bot/worker.js + grid-guide/lib.js. Paste this whole file into the Cloudflare dashboard editor.
 
 // ../lib.js
 var DAY = 864e5;
@@ -287,7 +287,7 @@ var EPHEMERAL = 64;
 var cache = { at: 0, season: null };
 async function getSeason(env) {
   if (cache.season && Date.now() - cache.at < 36e5) return cache.season;
-  const base = (env.DATA_BASE || "https://docgonzolabs.com/race-lab/data/").replace(/\/?$/, "/");
+  const base = (env.DATA_BASE || "https://docgonzolabs.com/grid-guide/data/").replace(/\/?$/, "/");
   const idx = await (await fetch(base + "seasons.json", { cf: { cacheTtl: 3600 } })).json();
   const meta = idx.seasons.find((s) => s.id === idx.current);
   const season = prepare(await (await fetch(base + meta.file, { cf: { cacheTtl: 3600 } })).json());
@@ -322,7 +322,7 @@ function cmdWeek(S, i, now = Date.now()) {
     const counts = CATS.map((c) => `${CAT_SHORT[c]}: ${S.series.filter((s) => s.cat === c && entry(s, sw)).length}`).join(" \xB7 ");
     return [`**${S.season} \xB7 Week ${sw}** (${weekLabel(S, sw)})
 Series racing: ${counts}
-Pick a category or class to see tracks, for example \`/week category:Oval\`. Full list: https://docgonzolabs.com/race-lab/?w=${sw}`];
+Pick a category or class to see tracks, for example \`/week category:Oval\`. Full list: https://docgonzolabs.com/grid-guide/?w=${sw}`];
   }
   return overview(S, sw, list, "discord", { showOff: false });
 }
@@ -362,7 +362,7 @@ function cmdSeries(S, i, now = Date.now()) {
     w ? `**Week ${sw}:** ${trackText(w)} \xB7 ${w.duration}${w.rain ? " \xB7 \u{1F327}\uFE0F rain possible" : ""}` : `**Week ${sw}:** off`,
     "",
     ...s.weeks.filter((x) => x.sw >= 1 && x.sw <= S.weeks).map((x) => `${x.sw === sw ? "\u25B6" : "\xB7"} W${x.sw} ${shortDate(x.date + "T00:00:00Z")}: ${trackText(x)} \xB7 ${x.duration}`),
-    `<https://docgonzolabs.com/race-lab/?ids=${s.id}&s=${s.id}>`
+    `<https://docgonzolabs.com/grid-guide/?ids=${s.id}&s=${s.id}>`
   ];
   return chunk("", [lines.join("\n")], 1990);
 }
@@ -396,7 +396,7 @@ var worker_default = {
     if (request.method === "GET") {
       if (url.pathname === "/text/next") return textNext(await getSeason(env), url);
       if (url.pathname === "/setup") return setup(env, url);
-      return new Response("Race Lab bot is running.", { headers: { "content-type": "text/plain" } });
+      return new Response("Grid Guide bot is running.", { headers: { "content-type": "text/plain" } });
     }
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
     const body = await request.text();

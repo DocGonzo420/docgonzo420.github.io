@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Race Lab · Discord bot</title>
+<title>Grid Guide · Discord bot</title>
 <meta name="description" content="Slash commands for the iRacing schedule in your Discord server, running free on Cloudflare.">
 <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
@@ -26,7 +26,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <a class="mark" href="/"><span>DG</span>Grid Guide</a>
     <nav class="tabs">
       <a href="./">Schedule</a>
       <a href="text.html">Text</a>
@@ -52,15 +52,15 @@
   <section class="panel">
     <h2>Set it up (about 15 minutes, all in the browser)</h2>
     <ol class="steps">
-      <li><b>Make the Discord app.</b> At <a href="https://discord.com/developers/applications">discord.com/developers/applications</a>, choose New Application and name it Race Lab.
+      <li><b>Make the Discord app.</b> At <a href="https://discord.com/developers/applications">discord.com/developers/applications</a>, choose New Application and name it Grid Guide.
         <ul><li>On General Information, copy the <b>Application ID</b> and <b>Public Key</b>.</li>
             <li>On Bot, reset the token and copy the <b>Token</b>. Keep it private.</li></ul></li>
-      <li><b>Make the Worker.</b> In the Cloudflare dashboard, open Workers &amp; Pages, create a Worker from the Hello World starter, name it <code>race-lab-bot</code> and deploy it.</li>
+      <li><b>Make the Worker.</b> In the Cloudflare dashboard, open Workers &amp; Pages, create a Worker from the Hello World starter, name it <code>grid-guide-bot</code> and deploy it.</li>
       <li><b>Paste the bot code.</b> Open the Worker's code editor, delete what's there, paste all of <a href="bot/dist/worker.js">bot/dist/worker.js</a>, and deploy.</li>
       <li><b>Add the secrets.</b> In the Worker's Settings, under Variables and Secrets, add these as <b>Secret</b> type:
         <ul><li><code>DISCORD_PUBLIC_KEY</code>, <code>DISCORD_APP_ID</code>, <code>DISCORD_BOT_TOKEN</code> from step 1</li>
             <li><code>SETUP_KEY</code>: any long password you make up, used once in the next step</li></ul></li>
-      <li><b>Register the commands.</b> Open <code>https://race-lab-bot.&lt;your-subdomain&gt;.workers.dev/setup?key=&lt;SETUP_KEY&gt;</code>. It should say it registered 4 commands. The Worker's address is on its overview page.</li>
+      <li><b>Register the commands.</b> Open <code>https://grid-guide-bot.&lt;your-subdomain&gt;.workers.dev/setup?key=&lt;SETUP_KEY&gt;</code>. It should say it registered 4 commands. The Worker's address is on its overview page.</li>
       <li><b>Point Discord at the Worker.</b> Back on General Information, paste the Worker's address (no <code>/setup</code>) into <b>Interactions Endpoint URL</b> and save. Discord checks it on the spot.</li>
       <li><b>Add it to your server.</b> On Installation, use the install link with the <code>applications.commands</code> scope and pick your server.</li>
     </ol>
@@ -71,7 +71,7 @@
     <ol class="steps">
       <li>In Discord, open the channel's settings, then Integrations, Webhooks, New Webhook, and copy its URL.</li>
       <li>Add it to the Worker as a secret named <code>WEBHOOK_URL</code>.</li>
-      <li>Add a plain variable <code>POST_CATEGORIES</code> to limit the post, for example <code>sportscar,formula</code>. Leave it out to post every category (about 8 messages). <code>POST_CLASSES</code> (like <code>B,A</code>) and <code>POST_SERIES</code> (series ids from Race Lab links) work too.</li>
+      <li>Add a plain variable <code>POST_CATEGORIES</code> to limit the post, for example <code>sportscar,formula</code>. Leave it out to post every category (about 8 messages). <code>POST_CLASSES</code> (like <code>B,A</code>) and <code>POST_SERIES</code> (series ids from Grid Guide links) work too.</li>
       <li>In the Worker's Settings, under Triggers, add the cron <code>5 0 * * TUE</code>. That's 00:05 GMT Tuesday, 7:05 PM Monday Eastern.</li>
     </ol>
   </section>
@@ -82,7 +82,7 @@
   </section>
 
   <footer>
-    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab/bot">Bot code on GitHub</a>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/grid-guide/bot">Bot code on GitHub</a>
     <a href="/">DocGonzo Labs</a>
   </footer>
 </div>

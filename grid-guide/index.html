@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Race Lab · iRacing schedule</title>
+<title>Grid Guide · iRacing schedule</title>
 <meta name="description" content="This week's iRacing schedule at a glance: every series, track and race length, with start times in your own time zone.">
 <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <a class="mark" href="/"><span>DG</span>Grid Guide</a>
     <nav class="tabs">
       <a href="./" aria-current="page">Schedule</a>
       <a href="text.html">Text</a>
@@ -60,7 +60,7 @@
 
   <footer>
     <span id="src"></span>
-    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab">Code on GitHub</a>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/grid-guide">Code on GitHub</a>
     <a href="/">DocGonzo Labs</a>
   </footer>
 </div>
@@ -85,7 +85,7 @@ const state = {
 state.sw = Math.min(Math.max(state.sw, 1), S.weeks);
 const $ = id => document.getElementById(id);
 
-document.title = `Race Lab · iRacing ${S.season}`;
+document.title = `Grid Guide · iRacing ${S.season}`;
 $('title').textContent = `iRacing ${S.season}`;
 $('src').textContent = `${S.series.length} series · ${S.status === 'preliminary' ? 'preliminary schedule' : 'schedule'} from iRacing's PDF`;
 const liveW = L.weekAt(S, Date.now());

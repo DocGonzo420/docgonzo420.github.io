@@ -1,6 +1,6 @@
 {
-  "name": "Race Lab",
-  "short_name": "Race Lab",
+  "name": "Grid Guide",
+  "short_name": "Grid Guide",
   "description": "The iRacing schedule at a glance, in your time zone.",
   "start_url": "./",
   "scope": "./",

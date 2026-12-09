@@ -1,6 +1,6 @@
-# Race Lab data pipeline
+# Grid Guide data pipeline
 
-Every Race Lab page, the overlay and the Discord bot read one file per season in `race-lab/data/`, listed in `data/seasons.json`.
+Every Grid Guide page, the overlay and the Discord bot read one file per season in `grid-guide/data/`, listed in `data/seasons.json`.
 
 ## New season
 1. Save iRacing's schedule PDF and extract it: `pdftotext -layout schedule.pdf layout.txt`, then strip `\r` and `\f`.

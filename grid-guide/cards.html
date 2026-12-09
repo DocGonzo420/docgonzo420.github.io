@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Race Lab · Cards</title>
+<title>Grid Guide · Cards</title>
 <meta name="description" content="Make an iRacing week card for your own series, sized for posts, stories or a stream screen.">
 <meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
@@ -22,7 +22,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="mark" href="/"><span>DG</span>Race Lab</a>
+    <a class="mark" href="/"><span>DG</span>Grid Guide</a>
     <nav class="tabs">
       <a href="./">Schedule</a>
       <a href="text.html">Text</a>
@@ -48,7 +48,7 @@
   <div class="stage"><canvas id="cv" width="1080" height="1350" aria-label="Card preview"></canvas></div>
 
   <footer>
-    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/race-lab">Code on GitHub</a>
+    <a href="https://github.com/DocGonzo420/docgonzo420.github.io/tree/main/grid-guide">Code on GitHub</a>
     <a href="/">DocGonzo Labs</a>
   </footer>
 </div>
@@ -142,14 +142,14 @@ function draw(st, list) {
   if (more > 0) {
     const i = shown.length, c = Math.floor(i / per), x = pad + c * (cw + pad * 0.5), yy = y + (i % per) * (rh + gap);
     ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(rh * 0.3)}px "Barlow Condensed"`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    ctx.fillText(`+ ${rows.length - shown.length} more series at docgonzolabs.com/race-lab`, x + rh * 0.24, yy + rh / 2);
+    ctx.fillText(`+ ${rows.length - shown.length} more series at docgonzolabs.com/grid-guide`, x + rh * 0.24, yy + rh / 2);
   }
   if (!rows.length) {
     ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round(W * 0.035)}px "Barlow Condensed"`;
     ctx.fillText(st.mine ? 'Star series on the Schedule page first.' : 'No series match.', pad, y + 20);
   }
   ctx.fillStyle = COL.muted; ctx.font = `500 ${Math.round((size === 'wide' ? H * 0.72 : W) * 0.024)}px "Barlow Condensed"`; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`docgonzolabs.com/race-lab${S.status === 'preliminary' ? ' · preliminary schedule' : ''}`, pad, H - pad * 0.7);
+  ctx.fillText(`docgonzolabs.com/grid-guide${S.status === 'preliminary' ? ' · preliminary schedule' : ''}`, pad, H - pad * 0.7);
 }
 
 filterBar(S, document.getElementById('filters'), draw);
@@ -159,7 +159,7 @@ document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => {
 document.getElementById('heading').oninput = () => draw(...last);
 document.getElementById('save').onclick = () => {
   const a = document.createElement('a');
-  a.download = `race-lab-week${last[0].sw}-${size}.png`;
+  a.download = `grid-guide-week${last[0].sw}-${size}.png`;
   a.href = cv.toDataURL('image/png'); a.click();
 };
 registerSW();

@@ -1,7 +1,7 @@
-// Race Lab Discord bot as a Cloudflare Worker.
+// Grid Guide Discord bot as a Cloudflare Worker.
 // Slash commands: /week, /next, /series, /track. Optional Tuesday post to a channel webhook.
 // Also serves plain text at /text/next?series=<id>&tz=<IANA zone> for stream tools.
-// It reads the same season file as docgonzolabs.com/race-lab, so a new season needs no bot change.
+// It reads the same season file as docgonzolabs.com/grid-guide, so a new season needs no bot change.
 import * as L from '../lib.js';
 import { COMMANDS } from './commands.js';
 
@@ -11,7 +11,7 @@ let cache = { at: 0, season: null };
 
 async function getSeason(env) {
   if (cache.season && Date.now() - cache.at < 3600000) return cache.season;
-  const base = (env.DATA_BASE || 'https://docgonzolabs.com/race-lab/data/').replace(/\/?$/, '/');
+  const base = (env.DATA_BASE || 'https://docgonzolabs.com/grid-guide/data/').replace(/\/?$/, '/');
   const idx = await (await fetch(base + 'seasons.json', { cf: { cacheTtl: 3600 } })).json();
   const meta = idx.seasons.find(s => s.id === idx.current);
   const season = L.prepare(await (await fetch(base + meta.file, { cf: { cacheTtl: 3600 } })).json());
@@ -49,7 +49,7 @@ export function cmdWeek(S, i, now = Date.now()) {
   if (!list.length) return ['No series match that.'];
   if (!cat && !cls) {
     const counts = L.CATS.map(c => `${L.CAT_SHORT[c]}: ${S.series.filter(s => s.cat === c && L.entry(s, sw)).length}`).join(' · ');
-    return [`**${S.season} · Week ${sw}** (${L.weekLabel(S, sw)})\nSeries racing: ${counts}\nPick a category or class to see tracks, for example \`/week category:Oval\`. Full list: https://docgonzolabs.com/race-lab/?w=${sw}`];
+    return [`**${S.season} · Week ${sw}** (${L.weekLabel(S, sw)})\nSeries racing: ${counts}\nPick a category or class to see tracks, for example \`/week category:Oval\`. Full list: https://docgonzolabs.com/grid-guide/?w=${sw}`];
   }
   return L.overview(S, sw, list, 'discord', { showOff: false });
 }
@@ -94,7 +94,7 @@ export function cmdSeries(S, i, now = Date.now()) {
     w ? `**Week ${sw}:** ${L.trackText(w)} · ${w.duration}${w.rain ? ' · 🌧️ rain possible' : ''}` : `**Week ${sw}:** off`,
     '',
     ...s.weeks.filter(x => x.sw >= 1 && x.sw <= S.weeks).map(x => `${x.sw === sw ? '▶' : '·'} W${x.sw} ${L.shortDate(x.date + 'T00:00:00Z')}: ${L.trackText(x)} · ${x.duration}`),
-    `<https://docgonzolabs.com/race-lab/?ids=${s.id}&s=${s.id}>`,
+    `<https://docgonzolabs.com/grid-guide/?ids=${s.id}&s=${s.id}>`,
   ];
   return L.chunk('', [lines.join('\n')], 1990);
 }
@@ -130,7 +130,7 @@ export default {
     if (request.method === 'GET') {
       if (url.pathname === '/text/next') return textNext(await getSeason(env), url);
       if (url.pathname === '/setup') return setup(env, url);
-      return new Response('Race Lab bot is running.', { headers: { 'content-type': 'text/plain' } });
+      return new Response('Grid Guide bot is running.', { headers: { 'content-type': 'text/plain' } });
     }
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
     const body = await request.text();

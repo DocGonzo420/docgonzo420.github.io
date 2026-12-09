@@ -1,14 +1,14 @@
-name = "race-lab-bot"
+name = "grid-guide-bot"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-DATA_BASE = "https://docgonzolabs.com/race-lab/data/"
+DATA_BASE = "https://docgonzolabs.com/grid-guide/data/"
 # What the Tuesday post covers. Leave empty for everything (8 or so messages).
 # Categories: sportscar, formula, oval, dirtoval, dirtroad, unranked. Classes: R,D,C,B,A.
 POST_CATEGORIES = ""
 POST_CLASSES = ""
-# Or list series ids (from Race Lab links), comma separated.
+# Or list series ids (from Grid Guide links), comma separated.
 POST_SERIES = ""
 
 # Tuesday 00:05 GMT, just after the weekly rollover (Monday 7:05 PM Eastern).

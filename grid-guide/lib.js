@@ -1,4 +1,4 @@
-// Race Lab shared logic. Plain ES module with no DOM use, so the web pages,
+// Grid Guide shared logic. Plain ES module with no DOM use, so the web pages,
 // the OBS overlay and the Discord bot (Cloudflare Worker) all share it.
 
 export const DAY = 86400000;

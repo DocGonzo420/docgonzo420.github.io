@@ -1,6 +1,6 @@
-# Race Lab Discord bot
+# Grid Guide Discord bot
 
-A Cloudflare Worker that answers `/week`, `/next`, `/series` and `/track` from the same season file as docgonzolabs.com/race-lab. Step-by-step setup in the browser is on the site's Discord page (`race-lab/bot.html`).
+A Cloudflare Worker that answers `/week`, `/next`, `/series` and `/track` from the same season file as docgonzolabs.com/grid-guide. Step-by-step setup in the browser is on the site's Discord page (`grid-guide/bot.html`).
 
 ## Files
 - `worker.js`: the Worker. Imports `../lib.js`, the same logic the web pages use.
@@ -10,7 +10,7 @@ A Cloudflare Worker that answers `/week`, `/next`, `/series` and `/track` from t
 - `wrangler.toml`, `register-commands.mjs`: the command-line route instead of the dashboard.
 
 ## Command-line route
-    cd race-lab/bot
+    cd grid-guide/bot
     npx wrangler login
     npx wrangler secret put DISCORD_PUBLIC_KEY
     npx wrangler deploy
@@ -24,4 +24,4 @@ Then paste the Worker's address into Interactions Endpoint URL in the Discord De
 | DISCORD_APP_ID, DISCORD_BOT_TOKEN, SETUP_KEY | secret | Only for registering commands from the browser at `/setup?key=`. |
 | WEBHOOK_URL | secret | Optional channel webhook for the Tuesday post. |
 | POST_CATEGORIES, POST_CLASSES, POST_SERIES | variable | Optional limits for the Tuesday post. |
-| DATA_BASE | variable | Where the season files live. Defaults to `https://docgonzolabs.com/race-lab/data/`. |
+| DATA_BASE | variable | Where the season files live. Defaults to `https://docgonzolabs.com/grid-guide/data/`. |

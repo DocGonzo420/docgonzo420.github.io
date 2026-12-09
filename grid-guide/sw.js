@@ -1,12 +1,12 @@
-// Race Lab offline cache. Pages and code: cache first, refreshed in the background.
+// Grid Guide offline cache. Pages and code: cache first, refreshed in the background.
 // Season data: network first, so a schedule update shows up on the next load.
-const CACHE = 'race-lab-v2';
+const CACHE = 'grid-guide-v1';
 const SHELL = ['./', 'index.html', 'text.html', 'cards.html', 'stream.html', 'bot.html', 'overlay.html',
   'style.css', 'lib.js', 'ui.js', 'filters.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'data/seasons.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('race-lab-') && k !== CACHE).map(k => caches.delete(k))))
+  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('grid-guide-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

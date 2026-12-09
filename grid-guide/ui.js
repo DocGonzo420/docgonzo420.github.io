@@ -1,4 +1,4 @@
-// Browser helpers shared by the Race Lab pages.
+// Browser helpers shared by the Grid Guide pages.
 import { prepare } from './lib.js';
 
 export async function loadSeason(id) {
@@ -10,7 +10,7 @@ export async function loadSeason(id) {
   return prepare(season);
 }
 
-const KEY = 'racelab.starred';
+const KEY = 'gridguide.starred';
 export function getStars() {
   try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
 }

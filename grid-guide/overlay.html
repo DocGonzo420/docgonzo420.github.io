@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Race Lab overlay</title>
+<title>Grid Guide overlay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow+Condensed:wght@500;600&display=swap">
@@ -32,7 +32,7 @@
 <div id="root"></div>
 <script type="module">
 // Parameters:
-//   series=id1,id2  series to show (ids from the Race Lab links)
+//   series=id1,id2  series to show (ids from the Grid Guide links)
 //   layout=cycle|list  one card at a time (default) or all stacked
 //   every=8          seconds per card when cycling
 //   scale=1          size multiplier
@@ -76,7 +76,7 @@ function card(s, now) {
 let i = 0, shown = 0;
 function tick() {
   const now = Date.now();
-  if (!list.length) { root.innerHTML = '<div class="msg">Add ?series= to this address. Build one on the Race Lab Stream page.</div>'; return; }
+  if (!list.length) { root.innerHTML = '<div class="msg">Add ?series= to this address. Build one on the Grid Guide Stream page.</div>'; return; }
   if (P.get('layout') === 'list') { root.innerHTML = `<div class="stackwrap"><div class="stack">${list.map(s => card(s, now)).join('')}</div></div>`; return; }
   root.innerHTML = card(list[i % list.length], now);
 }
