@@ -21,7 +21,8 @@ Then paste the Worker's address into Interactions Endpoint URL in the Discord De
 | Name | Kind | What |
 |---|---|---|
 | DISCORD_PUBLIC_KEY | secret | Required. Checks that requests come from Discord. |
-| DISCORD_APP_ID, DISCORD_BOT_TOKEN, SETUP_KEY | secret | Only for registering commands from the browser at `/setup?key=`. |
+| DISCORD_BOT_TOKEN | secret | Registers the commands by itself when Discord checks the Interactions Endpoint URL. |
+| DISCORD_APP_ID, SETUP_KEY | secret | Optional: re-register commands by hand at `/setup?key=`. |
 | WEBHOOK_URL | secret | Optional channel webhook for the Tuesday post. |
 | POST_CATEGORIES, POST_CLASSES, POST_SERIES | variable | Optional limits for the Tuesday post. |
 | DATA_BASE | variable | Where the season files live. Defaults to `https://docgonzolabs.com/grid-guide/data/`. |

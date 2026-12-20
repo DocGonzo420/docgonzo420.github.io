@@ -58,10 +58,8 @@
       <li><b>Make the Worker.</b> In the Cloudflare dashboard, open Workers &amp; Pages, create a Worker from the Hello World starter, name it <code>grid-guide-bot</code> and deploy it.</li>
       <li><b>Paste the bot code.</b> Open the Worker's code editor, delete what's there, paste all of <a href="bot/dist/worker.js">bot/dist/worker.js</a>, and deploy.</li>
       <li><b>Add the secrets.</b> In the Worker's Settings, under Variables and Secrets, add these as <b>Secret</b> type:
-        <ul><li><code>DISCORD_PUBLIC_KEY</code>, <code>DISCORD_APP_ID</code>, <code>DISCORD_BOT_TOKEN</code> from step 1</li>
-            <li><code>SETUP_KEY</code>: any long password you make up, used once in the next step</li></ul></li>
-      <li><b>Register the commands.</b> Open <code>https://grid-guide-bot.&lt;your-subdomain&gt;.workers.dev/setup?key=&lt;SETUP_KEY&gt;</code>. It should say it registered 4 commands. The Worker's address is on its overview page.</li>
-      <li><b>Point Discord at the Worker.</b> Back on General Information, paste the Worker's address (no <code>/setup</code>) into <b>Interactions Endpoint URL</b> and save. Discord checks it on the spot.</li>
+        <ul><li><code>DISCORD_PUBLIC_KEY</code> and <code>DISCORD_BOT_TOKEN</code> from step 1</li></ul></li>
+      <li><b>Point Discord at the Worker.</b> Back on General Information, paste the Worker's address (no <code>/setup</code>) into <b>Interactions Endpoint URL</b> and save. Discord checks it on the spot, and that check also registers the four commands.</li>
       <li><b>Add it to your server.</b> On Installation, use the install link with the <code>applications.commands</code> scope and pick your server.</li>
     </ol>
   </section>
