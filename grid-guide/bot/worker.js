@@ -136,7 +136,12 @@ export default {
     const body = await request.text();
     if (!(await verify(request, body, env.DISCORD_PUBLIC_KEY))) return new Response('Bad signature', { status: 401 });
     const i = JSON.parse(body);
-    if (i.type === 1) return Response.json({ type: 1 }); // PING
+    if (i.type === 1) {
+      // PING. Discord sends one, signed, when the Interactions Endpoint URL is saved,
+      // so this is a safe moment to register the slash commands without a setup key.
+      if (env.DISCORD_BOT_TOKEN) ctx.waitUntil(register(env, i.application_id).catch(() => {}));
+      return Response.json({ type: 1 });
+    }
     const S = await getSeason(env);
     if (i.type === 4) return Response.json(autocomplete(S, i));
     if (i.type === 2) {
@@ -194,17 +199,22 @@ export function textNext(S, url, now = Date.now()) {
   });
 }
 
-// One-time command registration from the browser: open /setup?key=<SETUP_KEY>.
-// Needs the secrets DISCORD_APP_ID, DISCORD_BOT_TOKEN and SETUP_KEY.
-async function setup(env, url) {
-  const key = url.searchParams.get('key') || '';
-  if (!env.SETUP_KEY || key.length !== env.SETUP_KEY.length || key !== env.SETUP_KEY) return new Response('Not allowed', { status: 403 });
-  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_APP_ID and DISCORD_BOT_TOKEN secrets first.', { status: 400 });
-  const res = await fetch(`https://discord.com/api/v10/applications/${env.DISCORD_APP_ID}/commands`, {
+// Registers the slash commands. Runs by itself when Discord checks the
+// Interactions Endpoint URL (see PING above), so only DISCORD_PUBLIC_KEY and
+// DISCORD_BOT_TOKEN are needed. /setup?key=<SETUP_KEY> re-runs it by hand.
+async function register(env, appId) {
+  return fetch(`https://discord.com/api/v10/applications/${env.DISCORD_APP_ID || appId}/commands`, {
     method: 'PUT',
     headers: { ...JSON_HEADERS, authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
     body: JSON.stringify(COMMANDS),
   });
+}
+
+async function setup(env, url) {
+  const key = url.searchParams.get('key') || '';
+  if (!env.SETUP_KEY || key.length !== env.SETUP_KEY.length || key !== env.SETUP_KEY) return new Response('Not allowed', { status: 403 });
+  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN) return new Response('Add the DISCORD_APP_ID and DISCORD_BOT_TOKEN secrets first.', { status: 400 });
+  const res = await register(env);
   const text = res.ok ? `Registered ${COMMANDS.length} commands: ${COMMANDS.map(c => '/' + c.name).join(', ')}. They can take a few minutes to show up in Discord.` : `Discord said ${res.status}: ${await res.text()}`;
   return new Response(text, { status: res.ok ? 200 : 502, headers: { 'content-type': 'text/plain' } });
 }

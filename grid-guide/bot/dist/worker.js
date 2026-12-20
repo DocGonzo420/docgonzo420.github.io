@@ -402,7 +402,11 @@ var worker_default = {
     const body = await request.text();
     if (!await verify(request, body, env.DISCORD_PUBLIC_KEY)) return new Response("Bad signature", { status: 401 });
     const i = JSON.parse(body);
-    if (i.type === 1) return Response.json({ type: 1 });
+    if (i.type === 1) {
+      if (env.DISCORD_BOT_TOKEN) ctx.waitUntil(register(env, i.application_id).catch(() => {
+      }));
+      return Response.json({ type: 1 });
+    }
     const S = await getSeason(env);
     if (i.type === 4) return Response.json(autocomplete(S, i));
     if (i.type === 2) {
@@ -462,15 +466,18 @@ function textNext(S, url, now = Date.now()) {
     headers: { "content-type": "text/plain;charset=UTF-8", "access-control-allow-origin": "*", "cache-control": "max-age=30" }
   });
 }
-async function setup(env, url) {
-  const key = url.searchParams.get("key") || "";
-  if (!env.SETUP_KEY || key.length !== env.SETUP_KEY.length || key !== env.SETUP_KEY) return new Response("Not allowed", { status: 403 });
-  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN) return new Response("Add the DISCORD_APP_ID and DISCORD_BOT_TOKEN secrets first.", { status: 400 });
-  const res = await fetch(`https://discord.com/api/v10/applications/${env.DISCORD_APP_ID}/commands`, {
+async function register(env, appId) {
+  return fetch(`https://discord.com/api/v10/applications/${env.DISCORD_APP_ID || appId}/commands`, {
     method: "PUT",
     headers: { ...JSON_HEADERS, authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
     body: JSON.stringify(COMMANDS)
   });
+}
+async function setup(env, url) {
+  const key = url.searchParams.get("key") || "";
+  if (!env.SETUP_KEY || key.length !== env.SETUP_KEY.length || key !== env.SETUP_KEY) return new Response("Not allowed", { status: 403 });
+  if (!env.DISCORD_APP_ID || !env.DISCORD_BOT_TOKEN) return new Response("Add the DISCORD_APP_ID and DISCORD_BOT_TOKEN secrets first.", { status: 400 });
+  const res = await register(env);
   const text = res.ok ? `Registered ${COMMANDS.length} commands: ${COMMANDS.map((c) => "/" + c.name).join(", ")}. They can take a few minutes to show up in Discord.` : `Discord said ${res.status}: ${await res.text()}`;
   return new Response(text, { status: res.ok ? 200 : 502, headers: { "content-type": "text/plain" } });
 }
