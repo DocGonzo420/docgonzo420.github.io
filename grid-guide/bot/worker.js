@@ -1,5 +1,5 @@
 // Grid Guide Discord bot as a Cloudflare Worker.
-// Slash commands: /week, /next, /series, /track. Optional Tuesday post to a channel webhook.
+// Slash commands: /week, /next, /series, /track, /pick. Optional Tuesday post to a channel webhook.
 // Also serves plain text at /text/next?series=<id>&tz=<IANA zone> for stream tools.
 // It reads the same season file as docgonzolabs.com/grid-guide, so a new season needs no bot change.
 import * as L from '../lib.js';
@@ -59,9 +59,13 @@ export function cmdNext(S, i, now = Date.now()) {
   const cls = opt(i, 'class');
   const hours = Math.min(Math.max(opt(i, 'hours') || 1, 1), 6);
   const list = L.filterSeries(S, { cats: cat ? [cat] : [], classes: cls ? [cls] : [] });
+  const label = [cat && L.CAT_SHORT[cat], cls && L.CLASS_NAME[cls]].filter(Boolean).join(' · ');
+  return nextFor(S, list, hours, label, now);
+}
+
+function nextFor(S, list, hours, label, now) {
   const ups = L.upcoming(S, now, hours, list);
   const mins = L.minuteOnly(S, now, list);
-  const label = [cat && L.CAT_SHORT[cat], cls && L.CLASS_NAME[cls]].filter(Boolean).join(' · ');
   // Every-2-hours series whose start hour the schedule doesn't give: minute only.
   const minLines = mins.length ? ['', "**Every 2 hours, hour not listed** (the schedule gives only the minute, in GMT)",
     ...mins.map(u => `${L.minuteMark(u.s.cadence.offset)} ${L.CLASS_EMOJI[u.s.cls]} **${u.s.title}** · ${L.trackText(u.w)} · ${u.w.duration}`)] : [];
@@ -121,6 +125,102 @@ export function autocomplete(S, i) {
   return { type: 8, data: { choices } };
 }
 
+// ---------- /pick: tick-several menus for licence classes, categories and series ----------
+// The picks live in each menu's and button's custom_id, so the Worker keeps no state.
+// Series are stored by their position in the season file, in base 36.
+const PICK_MAX_SERIES = 10;
+export function encodePick(st) {
+  return `c${st.c.join('')}|k${st.k.join('')}|s${st.s.map(n => n.toString(36)).join('.')}`;
+}
+export function decodePick(str = '') {
+  const st = { c: [], k: [], s: [] };
+  for (const part of str.split('|')) {
+    const v = part.slice(1);
+    if (part[0] === 'c') st.c = [...v].filter(x => L.CLASSES.includes(x));
+    if (part[0] === 'k') st.k = [...v].map(Number).filter(n => n >= 0 && n < L.CATS.length);
+    if (part[0] === 's' && v) st.s = v.split('.').map(x => parseInt(x, 36)).filter(n => Number.isInteger(n));
+  }
+  return st;
+}
+function pickFilter(S, st) {
+  return { cats: st.k.map(n => L.CATS[n]), classes: st.c };
+}
+function pickList(S, st) {
+  if (st.s.length) return st.s.map(n => S.series[n]).filter(Boolean);
+  return L.filterSeries(S, pickFilter(S, st));
+}
+function pickLabel(S, st) {
+  const parts = [];
+  if (st.c.length) parts.push(st.c.map(c => L.CLASS_NAME[c]).join(', '));
+  if (st.k.length) parts.push(st.k.map(n => L.CAT_SHORT[L.CATS[n]]).join(', '));
+  if (st.s.length) parts.push(`${st.s.length} series`);
+  return parts.join(' · ');
+}
+export function pickPanel(S, st, now = Date.now()) {
+  const enc = encodePick(st);
+  const sw = L.defaultWeek(S, now);
+  const pool = L.sortSeries(L.filterSeries(S, pickFilter(S, st))).filter(s => L.entry(s, sw) || st.s.includes(S.series.indexOf(s)));
+  // A select menu holds 25 options at most: keep the picked series, then fill with the rest.
+  const picked = st.s.map(n => S.series[n]).filter(Boolean);
+  const shown = [...picked, ...pool.filter(s => !picked.includes(s))].slice(0, 25);
+  const label = pickLabel(S, st);
+  const lines = [
+    '**Pick what you race, then press a button.** You can tick several in each menu.',
+    label ? `Picked: ${label}` : 'Nothing picked yet.',
+  ];
+  if (pool.length > 25) lines.push(`The series menu shows 25 of ${pool.length} racing this week. Pick a class or category to narrow it.`);
+  const select = (id, placeholder, options, max) => ({ type: 1, components: [{
+    type: 3, custom_id: `pk:${id}:${enc}`, placeholder, min_values: 0, max_values: Math.max(1, Math.min(max, options.length)),
+    options: options.length ? options : [{ label: 'No series match', value: 'none' }], disabled: !options.length,
+  }] });
+  return {
+    content: lines.join('\n'),
+    components: [
+      select('cls', 'Licence classes (any)', L.CLASSES.map(c => ({ label: L.CLASS_NAME[c], value: c, default: st.c.includes(c) })), 5),
+      select('cat', 'Categories (any)', L.CATS.map((c, n) => ({ label: L.CAT_SHORT[c], value: String(n), default: st.k.includes(n) })), L.CATS.length),
+      select('ser', 'Series (optional)', shown.map(s => {
+        const n = S.series.indexOf(s);
+        return { label: s.title.slice(0, 100), value: String(n), description: `${L.CAT_SHORT[s.cat]} · ${L.CLASS_NAME[s.cls]}`.slice(0, 100), default: st.s.includes(n) };
+      }), PICK_MAX_SERIES),
+      { type: 1, components: [
+        { type: 2, style: 1, label: 'This week', custom_id: `pk:wk:${enc}` },
+        { type: 2, style: 1, label: 'Next 3 hours', custom_id: `pk:nx:${enc}` },
+        { type: 2, style: 2, label: 'Clear', custom_id: 'pk:clr' },
+      ] },
+    ],
+  };
+}
+export function cmdPick(S, i, now = Date.now()) {
+  return pickPanel(S, { c: [], k: [], s: [] }, now);
+}
+// Returns { type, data, more } for a press or a menu change on the /pick panel.
+export function pickComponent(S, i, now = Date.now()) {
+  const [, kind, enc] = i.data.custom_id.split(':');
+  const st = decodePick(enc);
+  const values = i.data.values || [];
+  if (kind === 'clr') return { type: 7, data: pickPanel(S, { c: [], k: [], s: [] }, now) };
+  if (kind === 'cls' || kind === 'cat' || kind === 'ser') {
+    if (kind === 'cls') st.c = L.CLASSES.filter(c => values.includes(c));
+    if (kind === 'cat') st.k = values.map(Number).filter(n => n >= 0 && n < L.CATS.length).sort();
+    if (kind === 'ser') st.s = values.filter(v => v !== 'none').map(Number).filter(n => S.series[n]).slice(0, PICK_MAX_SERIES);
+    // Drop picked series that no longer fit the classes and categories.
+    if (kind !== 'ser') {
+      const ok = new Set(L.filterSeries(S, pickFilter(S, st)));
+      st.s = st.s.filter(n => ok.has(S.series[n]));
+    }
+    return { type: 7, data: pickPanel(S, st, now) };
+  }
+  const list = pickList(S, st);
+  if (!st.c.length && !st.k.length && !st.s.length) {
+    return { type: 4, data: { content: 'Pick at least one licence class, category or series first.', flags: EPHEMERAL } };
+  }
+  if (!list.length) return { type: 4, data: { content: 'No series match those picks.', flags: EPHEMERAL } };
+  const msgs = kind === 'nx'
+    ? nextFor(S, list, 3, pickLabel(S, st), now)
+    : L.overview(S, L.defaultWeek(S, now), list, 'discord', { showOff: true });
+  return { type: 4, data: { content: msgs[0], allowed_mentions: { parse: [] } }, more: msgs.slice(1) };
+}
+
 const HANDLERS = { week: cmdWeek, next: cmdNext, series: cmdSeries, track: cmdTrack };
 
 // ---------- Worker entry ----------
@@ -144,7 +244,13 @@ export default {
     }
     const S = await getSeason(env);
     if (i.type === 4) return Response.json(autocomplete(S, i));
+    if (i.type === 3 && String(i.data?.custom_id || '').startsWith('pk:')) {
+      const r = pickComponent(S, i);
+      if (r.more && r.more.length) ctx.waitUntil(followups(env, i, r.more, 0));
+      return Response.json({ type: r.type, data: r.data });
+    }
     if (i.type === 2) {
+      if (i.data.name === 'pick') return Response.json({ type: 4, data: { ...cmdPick(S, i), flags: EPHEMERAL } });
       const h = HANDLERS[i.data.name];
       if (!h) return Response.json({ type: 4, data: { content: 'Unknown command.', flags: EPHEMERAL } });
       const msgs = h(S, i);

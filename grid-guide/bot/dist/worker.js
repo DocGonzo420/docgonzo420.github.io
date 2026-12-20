@@ -278,7 +278,8 @@ var COMMANDS = [
     { name: "name", description: "Track name", type: 3, required: true, autocomplete: true },
     week,
     priv
-  ] }
+  ] },
+  { name: "pick", description: "Tick several licence classes, categories or series, then see this week or what races soon" }
 ];
 
 // worker.js
@@ -331,9 +332,12 @@ function cmdNext(S, i, now = Date.now()) {
   const cls2 = opt(i, "class");
   const hours = Math.min(Math.max(opt(i, "hours") || 1, 1), 6);
   const list = filterSeries(S, { cats: cat ? [cat] : [], classes: cls2 ? [cls2] : [] });
+  const label = [cat && CAT_SHORT[cat], cls2 && CLASS_NAME[cls2]].filter(Boolean).join(" \xB7 ");
+  return nextFor(S, list, hours, label, now);
+}
+function nextFor(S, list, hours, label, now) {
   const ups = upcoming(S, now, hours, list);
   const mins = minuteOnly(S, now, list);
-  const label = [cat && CAT_SHORT[cat], cls2 && CLASS_NAME[cls2]].filter(Boolean).join(" \xB7 ");
   const minLines = mins.length ? [
     "",
     "**Every 2 hours, hour not listed** (the schedule gives only the minute, in GMT)",
@@ -389,6 +393,98 @@ function autocomplete(S, i) {
   }
   return { type: 8, data: { choices } };
 }
+var PICK_MAX_SERIES = 10;
+function encodePick(st) {
+  return `c${st.c.join("")}|k${st.k.join("")}|s${st.s.map((n) => n.toString(36)).join(".")}`;
+}
+function decodePick(str = "") {
+  const st = { c: [], k: [], s: [] };
+  for (const part of str.split("|")) {
+    const v = part.slice(1);
+    if (part[0] === "c") st.c = [...v].filter((x) => CLASSES.includes(x));
+    if (part[0] === "k") st.k = [...v].map(Number).filter((n) => n >= 0 && n < CATS.length);
+    if (part[0] === "s" && v) st.s = v.split(".").map((x) => parseInt(x, 36)).filter((n) => Number.isInteger(n));
+  }
+  return st;
+}
+function pickFilter(S, st) {
+  return { cats: st.k.map((n) => CATS[n]), classes: st.c };
+}
+function pickList(S, st) {
+  if (st.s.length) return st.s.map((n) => S.series[n]).filter(Boolean);
+  return filterSeries(S, pickFilter(S, st));
+}
+function pickLabel(S, st) {
+  const parts = [];
+  if (st.c.length) parts.push(st.c.map((c) => CLASS_NAME[c]).join(", "));
+  if (st.k.length) parts.push(st.k.map((n) => CAT_SHORT[CATS[n]]).join(", "));
+  if (st.s.length) parts.push(`${st.s.length} series`);
+  return parts.join(" \xB7 ");
+}
+function pickPanel(S, st, now = Date.now()) {
+  const enc = encodePick(st);
+  const sw = defaultWeek(S, now);
+  const pool = sortSeries(filterSeries(S, pickFilter(S, st))).filter((s) => entry(s, sw) || st.s.includes(S.series.indexOf(s)));
+  const picked = st.s.map((n) => S.series[n]).filter(Boolean);
+  const shown = [...picked, ...pool.filter((s) => !picked.includes(s))].slice(0, 25);
+  const label = pickLabel(S, st);
+  const lines = [
+    "**Pick what you race, then press a button.** You can tick several in each menu.",
+    label ? `Picked: ${label}` : "Nothing picked yet."
+  ];
+  if (pool.length > 25) lines.push(`The series menu shows 25 of ${pool.length} racing this week. Pick a class or category to narrow it.`);
+  const select = (id, placeholder, options, max) => ({ type: 1, components: [{
+    type: 3,
+    custom_id: `pk:${id}:${enc}`,
+    placeholder,
+    min_values: 0,
+    max_values: Math.max(1, Math.min(max, options.length)),
+    options: options.length ? options : [{ label: "No series match", value: "none" }],
+    disabled: !options.length
+  }] });
+  return {
+    content: lines.join("\n"),
+    components: [
+      select("cls", "Licence classes (any)", CLASSES.map((c) => ({ label: CLASS_NAME[c], value: c, default: st.c.includes(c) })), 5),
+      select("cat", "Categories (any)", CATS.map((c, n) => ({ label: CAT_SHORT[c], value: String(n), default: st.k.includes(n) })), CATS.length),
+      select("ser", "Series (optional)", shown.map((s) => {
+        const n = S.series.indexOf(s);
+        return { label: s.title.slice(0, 100), value: String(n), description: `${CAT_SHORT[s.cat]} \xB7 ${CLASS_NAME[s.cls]}`.slice(0, 100), default: st.s.includes(n) };
+      }), PICK_MAX_SERIES),
+      { type: 1, components: [
+        { type: 2, style: 1, label: "This week", custom_id: `pk:wk:${enc}` },
+        { type: 2, style: 1, label: "Next 3 hours", custom_id: `pk:nx:${enc}` },
+        { type: 2, style: 2, label: "Clear", custom_id: "pk:clr" }
+      ] }
+    ]
+  };
+}
+function cmdPick(S, i, now = Date.now()) {
+  return pickPanel(S, { c: [], k: [], s: [] }, now);
+}
+function pickComponent(S, i, now = Date.now()) {
+  const [, kind, enc] = i.data.custom_id.split(":");
+  const st = decodePick(enc);
+  const values = i.data.values || [];
+  if (kind === "clr") return { type: 7, data: pickPanel(S, { c: [], k: [], s: [] }, now) };
+  if (kind === "cls" || kind === "cat" || kind === "ser") {
+    if (kind === "cls") st.c = CLASSES.filter((c) => values.includes(c));
+    if (kind === "cat") st.k = values.map(Number).filter((n) => n >= 0 && n < CATS.length).sort();
+    if (kind === "ser") st.s = values.filter((v) => v !== "none").map(Number).filter((n) => S.series[n]).slice(0, PICK_MAX_SERIES);
+    if (kind !== "ser") {
+      const ok = new Set(filterSeries(S, pickFilter(S, st)));
+      st.s = st.s.filter((n) => ok.has(S.series[n]));
+    }
+    return { type: 7, data: pickPanel(S, st, now) };
+  }
+  const list = pickList(S, st);
+  if (!st.c.length && !st.k.length && !st.s.length) {
+    return { type: 4, data: { content: "Pick at least one licence class, category or series first.", flags: EPHEMERAL } };
+  }
+  if (!list.length) return { type: 4, data: { content: "No series match those picks.", flags: EPHEMERAL } };
+  const msgs = kind === "nx" ? nextFor(S, list, 3, pickLabel(S, st), now) : overview(S, defaultWeek(S, now), list, "discord", { showOff: true });
+  return { type: 4, data: { content: msgs[0], allowed_mentions: { parse: [] } }, more: msgs.slice(1) };
+}
 var HANDLERS = { week: cmdWeek, next: cmdNext, series: cmdSeries, track: cmdTrack };
 var worker_default = {
   async fetch(request, env, ctx) {
@@ -409,7 +505,13 @@ var worker_default = {
     }
     const S = await getSeason(env);
     if (i.type === 4) return Response.json(autocomplete(S, i));
+    if (i.type === 3 && String(i.data?.custom_id || "").startsWith("pk:")) {
+      const r = pickComponent(S, i);
+      if (r.more && r.more.length) ctx.waitUntil(followups(env, i, r.more, 0));
+      return Response.json({ type: r.type, data: r.data });
+    }
     if (i.type === 2) {
+      if (i.data.name === "pick") return Response.json({ type: 4, data: { ...cmdPick(S, i), flags: EPHEMERAL } });
       const h = HANDLERS[i.data.name];
       if (!h) return Response.json({ type: 4, data: { content: "Unknown command.", flags: EPHEMERAL } });
       const msgs = h(S, i);
@@ -484,11 +586,16 @@ async function setup(env, url) {
 export {
   autocomplete,
   cmdNext,
+  cmdPick,
   cmdSeries,
   cmdTrack,
   cmdWeek,
+  decodePick,
   worker_default as default,
+  encodePick,
   findSeries,
+  pickComponent,
+  pickPanel,
   textNext,
   verify
 };

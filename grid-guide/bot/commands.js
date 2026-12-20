@@ -21,4 +21,5 @@ export const COMMANDS = [
     { name: 'name', description: 'Series name', type: 3, required: true, autocomplete: true }, priv] },
   { name: 'track', description: 'Which series race at a track this week', options: [
     { name: 'name', description: 'Track name', type: 3, required: true, autocomplete: true }, week, priv] },
+  { name: 'pick', description: 'Tick several licence classes, categories or series, then see this week or what races soon' },
 ];

@@ -1,6 +1,6 @@
 # Grid Guide Discord bot
 
-A Cloudflare Worker that answers `/week`, `/next`, `/series` and `/track` from the same season file as docgonzolabs.com/grid-guide. Step-by-step setup in the browser is on the site's Discord page (`grid-guide/bot.html`).
+A Cloudflare Worker that answers `/week`, `/next`, `/series`, `/track` and `/pick` (tick-several menus for licence classes, categories and series) from the same season file as docgonzolabs.com/grid-guide. Step-by-step setup in the browser is on the site's Discord page (`grid-guide/bot.html`).
 
 ## Files
 - `worker.js`: the Worker. Imports `../lib.js`, the same logic the web pages use.
