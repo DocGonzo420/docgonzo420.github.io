@@ -1,5 +1,5 @@
 // Grid Guide Discord bot as a Cloudflare Worker.
-// Slash commands: /week, /next, /series, /track, /pick. Optional Tuesday post to a channel webhook.
+// Slash commands: /week, /next, /series, /track, /pick, /help. Optional Tuesday post to a channel webhook.
 // Also serves plain text at /text/next?series=<id>&tz=<IANA zone> for stream tools.
 // It reads the same season file as docgonzolabs.com/grid-guide, so a new season needs no bot change.
 import * as L from '../lib.js';
@@ -190,6 +190,20 @@ export function pickPanel(S, st, now = Date.now()) {
     ],
   };
 }
+export function cmdHelp(S) {
+  return [
+    '**Grid Guide commands**',
+    '`/week` This week\'s tracks for a category or licence class.',
+    '`/next` Races starting soon, in your time zone.',
+    '`/series` One series: this week\'s track, next start and all 12 weeks.',
+    '`/track` Every series racing at a track this week.',
+    '`/pick` Tick several licence classes, categories or series, then see this week or the next 3 hours.',
+    '`/help` This list.',
+    'Add `private:True` to most commands to see the answer just for yourself.',
+    `Full schedule: <https://docgonzolabs.com/grid-guide/>`,
+  ].join('\n');
+}
+
 export function cmdPick(S, i, now = Date.now()) {
   return pickPanel(S, { c: [], k: [], s: [] }, now);
 }
@@ -250,6 +264,7 @@ export default {
       return Response.json({ type: r.type, data: r.data });
     }
     if (i.type === 2) {
+      if (i.data.name === 'help') return Response.json({ type: 4, data: { content: cmdHelp(S), flags: EPHEMERAL } });
       if (i.data.name === 'pick') return Response.json({ type: 4, data: { ...cmdPick(S, i), flags: EPHEMERAL } });
       const h = HANDLERS[i.data.name];
       if (!h) return Response.json({ type: 4, data: { content: 'Unknown command.', flags: EPHEMERAL } });

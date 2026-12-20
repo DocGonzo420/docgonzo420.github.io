@@ -279,7 +279,8 @@ var COMMANDS = [
     week,
     priv
   ] },
-  { name: "pick", description: "Tick several licence classes, categories or series, then see this week or what races soon" }
+  { name: "pick", description: "Tick several licence classes, categories or series, then see this week or what races soon" },
+  { name: "help", description: "List the Grid Guide commands (only you see it)" }
 ];
 
 // worker.js
@@ -459,6 +460,19 @@ function pickPanel(S, st, now = Date.now()) {
     ]
   };
 }
+function cmdHelp(S) {
+  return [
+    "**Grid Guide commands**",
+    "`/week` This week's tracks for a category or licence class.",
+    "`/next` Races starting soon, in your time zone.",
+    "`/series` One series: this week's track, next start and all 12 weeks.",
+    "`/track` Every series racing at a track this week.",
+    "`/pick` Tick several licence classes, categories or series, then see this week or the next 3 hours.",
+    "`/help` This list.",
+    "Add `private:True` to most commands to see the answer just for yourself.",
+    `Full schedule: <https://docgonzolabs.com/grid-guide/>`
+  ].join("\n");
+}
 function cmdPick(S, i, now = Date.now()) {
   return pickPanel(S, { c: [], k: [], s: [] }, now);
 }
@@ -511,6 +525,7 @@ var worker_default = {
       return Response.json({ type: r.type, data: r.data });
     }
     if (i.type === 2) {
+      if (i.data.name === "help") return Response.json({ type: 4, data: { content: cmdHelp(S), flags: EPHEMERAL } });
       if (i.data.name === "pick") return Response.json({ type: 4, data: { ...cmdPick(S, i), flags: EPHEMERAL } });
       const h = HANDLERS[i.data.name];
       if (!h) return Response.json({ type: 4, data: { content: "Unknown command.", flags: EPHEMERAL } });
@@ -585,6 +600,7 @@ async function setup(env, url) {
 }
 export {
   autocomplete,
+  cmdHelp,
   cmdNext,
   cmdPick,
   cmdSeries,
