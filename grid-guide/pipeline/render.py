@@ -1,9 +1,12 @@
-import json, sys, html, asyncio
+import json, sys, html, asyncio, os
 from playwright.async_api import async_playwright
 # usage: render.py <wN.json> <N> "<date label>" ["<SEASON LABEL>"]
 data = json.load(open(sys.argv[1])); week = sys.argv[2]; datelabel = sys.argv[3]
 season = sys.argv[4] if len(sys.argv) > 4 else '2027 SEASON 1'
-F = '/home/claude/fonts/node_modules/@fontsource/'
+# Optional settings: OUT_DIR (where PNGs go), FONTS_DIR (an npm folder with the @fontsource fonts),
+# CHROME (a Chrome or Chrome headless shell to use), SCALE (pixel density, 2 for print-sharp, 1 for Discord).
+OUT_DIR = os.environ.get('OUT_DIR', '/mnt/user-data/outputs')
+F = os.environ.get('FONTS_DIR', '/home/claude/fonts') + '/node_modules/@fontsource/'
 fonts = ''.join(f'<link rel="stylesheet" href="file://{F}{p}">' for p in
   ['oswald/600.css','oswald/700.css','barlow-condensed/500.css','barlow-condensed/600.css','jetbrains-mono/500.css','jetbrains-mono/700.css'])
 THEMES = {
@@ -18,7 +21,8 @@ def row_html(r):
     if r['off']:
         return f'<div class="row off"><div class="t">{t}</div><div class="trk">Off this week · next {html.escape(r["next"])}</div><div class="d">—</div><div class="s">—</div></div>'
     trk = html.escape(r['circuit']) + (f' <span class="cfg">{html.escape(r["config"])}</span>' if r['config'] else '')
-    sched = (f'<b>{r["first"]}</b> GMT · {html.escape(r["label"])}' if r['first'] else html.escape(r['label']))
+    first = (':' + r['first'][3:]) if r['first'] and r['label'] == 'Every 2 hours' else r['first']   # source never says even/odd hours
+    sched = (f'<b>{first}</b> GMT · {html.escape(r["label"])}' if first else html.escape(r['label']))
     return f'<div class="row"><div class="t">{t}</div><div class="trk">{trk}</div><div class="d">{html.escape(r["duration"])}</div><div class="s">{sched}</div></div>'
 def card(theme, cat, classes, sub=''):
     th = THEMES[theme]
@@ -57,11 +61,11 @@ cards = {
 }
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); pg = await b.new_page(viewport={'width':1180,'height':900}, device_scale_factor=2)
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None); pg = await b.new_page(viewport={'width':1180,'height':900}, device_scale_factor=float(os.environ.get('SCALE', '2')))
         for name, h in cards.items():
-            fn = f'/home/claude/{name}.html'; open(fn,'w').write(h)
+            fn = os.path.join(OUT_DIR, f'{name}.html'); open(fn,'w').write(h)
             await pg.goto('file://'+fn); await pg.wait_for_timeout(300)
-            await pg.locator('body').screenshot(path=f'/mnt/user-data/outputs/{name}.png')
+            await pg.locator('body').screenshot(path=os.path.join(OUT_DIR, f'{name}.png')); os.remove(fn)
         await b.close()
 asyncio.run(main())
 print('\n'.join(cards))

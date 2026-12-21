@@ -263,7 +263,13 @@ var cls = {
 var week = { name: "week", description: "Season week (1 to 12). Defaults to this week.", type: 4, required: false, min_value: 1, max_value: 13 };
 var priv = { name: "private", description: "Only you see the answer", type: 5, required: false };
 var COMMANDS = [
-  { name: "week", description: "This week's tracks for a category or class", options: [category, cls, week, priv] },
+  { name: "week", description: "This week's tracks for a category or class", options: [
+    category,
+    cls,
+    week,
+    { name: "image", description: "Show the overview card images instead of text", type: 5, required: false },
+    priv
+  ] },
   { name: "next", description: "Races starting soon, in your time zone", options: [
     category,
     cls,
@@ -286,16 +292,42 @@ var COMMANDS = [
 // worker.js
 var JSON_HEADERS = { "content-type": "application/json;charset=UTF-8" };
 var EPHEMERAL = 64;
-var cache = { at: 0, season: null };
+var cache = { at: 0, season: null, cards: void 0 };
+var dataBase = (env) => (env.DATA_BASE || "https://docgonzolabs.com/grid-guide/data/").replace(/\/?$/, "/");
 async function getSeason(env) {
   if (cache.season && Date.now() - cache.at < 36e5) return cache.season;
-  const base = (env.DATA_BASE || "https://docgonzolabs.com/grid-guide/data/").replace(/\/?$/, "/");
+  const base = dataBase(env);
   const idx = await (await fetch(base + "seasons.json", { cf: { cacheTtl: 3600 } })).json();
   const meta = idx.seasons.find((s) => s.id === idx.current);
   const season = prepare(await (await fetch(base + meta.file, { cf: { cacheTtl: 3600 } })).json());
-  cache = { at: Date.now(), season };
+  season.id = meta.id;
+  cache = { at: Date.now(), season, cards: void 0 };
   return season;
 }
+async function getCards(env, S) {
+  if (cache.cards !== void 0) return cache.cards;
+  const url = new URL(`../cards/${S.id}/`, dataBase(env)).href;
+  try {
+    const r = await fetch(url + "index.json", { cf: { cacheTtl: 3600 } });
+    cache.cards = r.ok ? { ...await r.json(), base: url } : null;
+  } catch {
+    cache.cards = null;
+  }
+  return cache.cards;
+}
+var CARD_COLOR = { gt_1of2: 14721600, gt_2of2: 14721600, formula: 3134438, oval: 14826030 };
+function cardMessage(S, cards, sw, cats = [], classes = []) {
+  const files = cards && cards.weeks[String(sw)];
+  if (!files) return null;
+  const pick = cards.cards.filter((c) => files[c.key] && (!cats.length || c.cats.some((x) => cats.includes(x))) && (!classes.length || c.classes.some((x) => classes.includes(x))));
+  if (!pick.length) return null;
+  return {
+    content: `**${S.season} \xB7 Week ${sw}** (${weekLabel(S, sw)}) \xB7 start times in GMT`,
+    embeds: pick.slice(0, 10).map((c) => ({ title: c.title, color: CARD_COLOR[c.key] || 8947848, image: { url: cards.base + files[c.key] } })),
+    allowed_mentions: { parse: [] }
+  };
+}
+var NO_CARD = "There's no card image for that yet, so here it is as text.";
 function hexToBytes(hex) {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
@@ -455,6 +487,7 @@ function pickPanel(S, st, now = Date.now()) {
       { type: 1, components: [
         { type: 2, style: 1, label: "This week", custom_id: `pk:wk:${enc}` },
         { type: 2, style: 1, label: "Next 3 hours", custom_id: `pk:nx:${enc}` },
+        { type: 2, style: 1, label: "Cards", custom_id: `pk:cd:${enc}` },
         { type: 2, style: 2, label: "Clear", custom_id: "pk:clr" }
       ] }
     ]
@@ -463,11 +496,11 @@ function pickPanel(S, st, now = Date.now()) {
 function cmdHelp(S) {
   return [
     "**Grid Guide commands**",
-    "`/week` This week's tracks for a category or licence class.",
+    "`/week` This week's tracks for a category or licence class. Add `image:True` for the overview card instead of text.",
     "`/next` Races starting soon, in your time zone.",
     "`/series` One series: this week's track, next start and all 12 weeks.",
     "`/track` Every series racing at a track this week.",
-    "`/pick` Tick several licence classes, categories or series, then see this week or the next 3 hours.",
+    "`/pick` Tick several licence classes, categories or series, then see this week, the next 3 hours or the cards.",
     "`/help` This list.",
     "Add `private:True` to most commands to see the answer just for yourself.",
     `Full schedule: <https://docgonzolabs.com/grid-guide/>`
@@ -499,6 +532,18 @@ function pickComponent(S, i, now = Date.now()) {
   const msgs = kind === "nx" ? nextFor(S, list, 3, pickLabel(S, st), now) : overview(S, defaultWeek(S, now), list, "discord", { showOff: true });
   return { type: 4, data: { content: msgs[0], allowed_mentions: { parse: [] } }, more: msgs.slice(1) };
 }
+function pickCards(S, i, cards, now = Date.now()) {
+  const st = decodePick(i.data.custom_id.split(":")[2]);
+  if (!st.c.length && !st.k.length && !st.s.length) {
+    return { type: 4, data: { content: "Pick at least one licence class, category or series first.", flags: EPHEMERAL } };
+  }
+  const picked = st.s.map((n) => S.series[n]).filter(Boolean);
+  const cats = picked.length ? [...new Set(picked.map((s) => s.cat))] : st.k.map((n) => CATS[n]);
+  const classes = picked.length ? [...new Set(picked.map((s) => s.cls))] : st.c;
+  const msg = cardMessage(S, cards, defaultWeek(S, now), cats, classes);
+  if (msg) return { type: 4, data: msg };
+  return { type: 4, data: { content: "There's no card image for those picks. The cards cover Sports Car A to C, Formula B to D and Oval Rookie to C. Try This week for text.", flags: EPHEMERAL } };
+}
 var HANDLERS = { week: cmdWeek, next: cmdNext, series: cmdSeries, track: cmdTrack };
 var worker_default = {
   async fetch(request, env, ctx) {
@@ -519,12 +564,26 @@ var worker_default = {
     }
     const S = await getSeason(env);
     if (i.type === 4) return Response.json(autocomplete(S, i));
+    if (i.type === 3 && String(i.data?.custom_id || "").startsWith("pk:cd:")) {
+      return Response.json(pickCards(S, i, await getCards(env, S)));
+    }
     if (i.type === 3 && String(i.data?.custom_id || "").startsWith("pk:")) {
       const r = pickComponent(S, i);
       if (r.more && r.more.length) ctx.waitUntil(followups(env, i, r.more, 0));
       return Response.json({ type: r.type, data: r.data });
     }
     if (i.type === 2) {
+      if (i.data.name === "week" && opt(i, "image")) {
+        const cat = catFrom(opt(i, "category")), cls2 = opt(i, "class");
+        const sw = Math.min(Math.max(opt(i, "week") || defaultWeek(S, Date.now()), 1), S.weeks);
+        const msg = cardMessage(S, await getCards(env, S), sw, cat ? [cat] : [], cls2 ? [cls2] : []);
+        const flags2 = opt(i, "private") ? EPHEMERAL : 0;
+        if (msg) return Response.json({ type: 4, data: { ...msg, flags: flags2 } });
+        const msgs2 = cmdWeek(S, i);
+        msgs2[0] = NO_CARD + "\n" + msgs2[0];
+        if (msgs2.length > 1) ctx.waitUntil(followups(env, i, msgs2.slice(1), flags2));
+        return Response.json({ type: 4, data: { content: msgs2[0], flags: flags2, allowed_mentions: { parse: [] } } });
+      }
       if (i.data.name === "help") return Response.json({ type: 4, data: { content: cmdHelp(S), flags: EPHEMERAL } });
       if (i.data.name === "pick") return Response.json({ type: 4, data: { ...cmdPick(S, i), flags: EPHEMERAL } });
       const h = HANDLERS[i.data.name];
@@ -600,6 +659,7 @@ async function setup(env, url) {
 }
 export {
   autocomplete,
+  cardMessage,
   cmdHelp,
   cmdNext,
   cmdPick,
@@ -610,6 +670,7 @@ export {
   worker_default as default,
   encodePick,
   findSeries,
+  pickCards,
   pickComponent,
   pickPanel,
   textNext,

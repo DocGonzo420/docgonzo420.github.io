@@ -1,0 +1,124 @@
+{
+ "season": "2027s1",
+ "cards": [
+  {
+   "key": "gt_1of2",
+   "title": "Sports Car \u00b7 Class A and B",
+   "cats": [
+    "Sports Car"
+   ],
+   "classes": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "key": "gt_2of2",
+   "title": "Sports Car \u00b7 Class C",
+   "cats": [
+    "Sports Car"
+   ],
+   "classes": [
+    "C"
+   ]
+  },
+  {
+   "key": "formula",
+   "title": "Formula \u00b7 Class B, C and D",
+   "cats": [
+    "Formula Car"
+   ],
+   "classes": [
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  {
+   "key": "oval",
+   "title": "Oval \u00b7 Rookie, D and C",
+   "cats": [
+    "Oval"
+   ],
+   "classes": [
+    "R",
+    "D",
+    "C"
+   ]
+  }
+ ],
+ "weeks": {
+  "1": {
+   "gt_1of2": "week1/gt_1of2.jpg",
+   "gt_2of2": "week1/gt_2of2.jpg",
+   "formula": "week1/formula.jpg",
+   "oval": "week1/oval.jpg"
+  },
+  "2": {
+   "gt_1of2": "week2/gt_1of2.jpg",
+   "gt_2of2": "week2/gt_2of2.jpg",
+   "formula": "week2/formula.jpg",
+   "oval": "week2/oval.jpg"
+  },
+  "3": {
+   "gt_1of2": "week3/gt_1of2.jpg",
+   "gt_2of2": "week3/gt_2of2.jpg",
+   "formula": "week3/formula.jpg",
+   "oval": "week3/oval.jpg"
+  },
+  "4": {
+   "gt_1of2": "week4/gt_1of2.jpg",
+   "gt_2of2": "week4/gt_2of2.jpg",
+   "formula": "week4/formula.jpg",
+   "oval": "week4/oval.jpg"
+  },
+  "5": {
+   "gt_1of2": "week5/gt_1of2.jpg",
+   "gt_2of2": "week5/gt_2of2.jpg",
+   "formula": "week5/formula.jpg",
+   "oval": "week5/oval.jpg"
+  },
+  "6": {
+   "gt_1of2": "week6/gt_1of2.jpg",
+   "gt_2of2": "week6/gt_2of2.jpg",
+   "formula": "week6/formula.jpg",
+   "oval": "week6/oval.jpg"
+  },
+  "7": {
+   "gt_1of2": "week7/gt_1of2.jpg",
+   "gt_2of2": "week7/gt_2of2.jpg",
+   "formula": "week7/formula.jpg",
+   "oval": "week7/oval.jpg"
+  },
+  "8": {
+   "gt_1of2": "week8/gt_1of2.jpg",
+   "gt_2of2": "week8/gt_2of2.jpg",
+   "formula": "week8/formula.jpg",
+   "oval": "week8/oval.jpg"
+  },
+  "9": {
+   "gt_1of2": "week9/gt_1of2.jpg",
+   "gt_2of2": "week9/gt_2of2.jpg",
+   "formula": "week9/formula.jpg",
+   "oval": "week9/oval.jpg"
+  },
+  "10": {
+   "gt_1of2": "week10/gt_1of2.jpg",
+   "gt_2of2": "week10/gt_2of2.jpg",
+   "formula": "week10/formula.jpg",
+   "oval": "week10/oval.jpg"
+  },
+  "11": {
+   "gt_1of2": "week11/gt_1of2.jpg",
+   "gt_2of2": "week11/gt_2of2.jpg",
+   "formula": "week11/formula.jpg",
+   "oval": "week11/oval.jpg"
+  },
+  "12": {
+   "gt_1of2": "week12/gt_1of2.jpg",
+   "gt_2of2": "week12/gt_2of2.jpg",
+   "formula": "week12/formula.jpg",
+   "oval": "week12/oval.jpg"
+  }
+ }
+}
