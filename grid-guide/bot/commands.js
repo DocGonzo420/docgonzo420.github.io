@@ -14,7 +14,8 @@ const week = { name: 'week', description: 'Season week (1 to 12). Defaults to th
 const priv = { name: 'private', description: 'Only you see the answer', type: 5, required: false };
 
 export const COMMANDS = [
-  { name: 'week', description: "This week's tracks for a category or class", options: [category, cls, week, priv] },
+  { name: 'week', description: "This week's tracks for a category or class", options: [category, cls, week,
+    { name: 'image', description: 'Show the overview card images instead of text', type: 5, required: false }, priv] },
   { name: 'next', description: 'Races starting soon, in your time zone', options: [category, cls,
     { name: 'hours', description: 'How far ahead (1 to 6 hours)', type: 4, required: false, min_value: 1, max_value: 6 }, priv] },
   { name: 'series', description: 'One series: track this week, next start and full schedule', options: [
