@@ -4,107 +4,224 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DocGonzo Labs</title>
-<meta name="description" content="Free web tools for color, paper, print and sim racing: Chroma Lab, Journal Lab, Cover Lab and Grid Guide.">
-<meta name="theme-color" content="#f3f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171d'/%3E%3Ctext x='32' y='42' font-family='system-ui,sans-serif' font-size='28' font-weight='800' fill='%2353c3df' text-anchor='middle'%3EDG%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Free browser tools for color, paper, Pokémon cards and iRacing: Chroma Lab, Journal Lab, Cover Lab, Poke Lab and Grid Guide.">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f1b16'/%3E%3Ctext x='32' y='42' font-family='system-ui,sans-serif' font-size='27' font-weight='600' fill='%2353c3df' text-anchor='middle'%3EDG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
+  /* Direction: a maker's print bench. Warm paper neutrals, one process-cyan
+     accent, and one moment: the apps as die-cut stickers on a proof sheet
+     with crop marks and a color bar. */
   :root{
-    --paper:#f3f5f7; --surface:#ffffff; --ink:#14171d; --muted:#5a6270;
-    --line:#dce0e6; --accent:#0a6883; --accent-soft:#e2f0f4;
-    --shadow:0 1px 2px rgba(20,23,29,.06),0 4px 14px rgba(20,23,29,.06);
+    --page:#f7f4ee; --card:#fdfbf7; --raised:#efe9df;
+    --ink:#1f1b16; --ink-2:#5e554a; --ink-3:#71685c;
+    --line:rgba(31,27,22,.09);
+    --accent:#0a6883;
+    --sheet:#fffdf8; --sheet-ink:#1f1b16; --sheet-mute:#8a8174;
+    --sheet-shadow:0 1px 2px rgba(31,27,22,.06),0 16px 40px rgba(31,27,22,.10);
     --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --f-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+    --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.22,1,.36,1);
     color-scheme:light dark;
   }
   @media (prefers-color-scheme:dark){
     :root{
-      --paper:#101317; --surface:#191d23; --ink:#eceef2; --muted:#9ba3ae;
-      --line:#2a2f37; --accent:#53c3df; --accent-soft:#16313a;
-      --shadow:0 1px 2px rgba(0,0,0,.5);
+      --page:#161513; --card:#1c1a18; --raised:#262421;
+      --ink:#efe9de; --ink-2:#aaa398; --ink-3:#8f887d;
+      --line:rgba(239,233,222,.08);
+      --accent:#53c3df;
+      --sheet:#ebe5d9; --sheet-mute:#7b7266;
+      --sheet-shadow:0 24px 48px rgba(0,0,0,.45);
     }
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{
-    background:var(--paper); color:var(--ink);
-    font:16px/1.55 var(--f-body);
+    background:var(--page); color:var(--ink);
+    font:16px/1.5 var(--f-body);
     -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:880px;margin:0 auto;padding:56px 20px 40px}
-  header{margin-bottom:36px}
-  .mark{
-    display:inline-flex;align-items:center;gap:10px;
-    font:800 15px/1 var(--f-display);letter-spacing:.02em;color:var(--muted);
-    text-transform:uppercase;
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 24px 48px}
+
+  /* Header */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font-weight:600;font-size:17px}
+  .brand span{
+    display:grid;place-items:center;width:32px;height:32px;border-radius:8px;
+    background:var(--ink);color:var(--page);font-size:13px;font-weight:600;
   }
-  .mark span{
-    display:grid;place-items:center;width:34px;height:34px;border-radius:9px;
-    background:var(--ink);color:var(--paper);font-size:13px;letter-spacing:0;
+  .top a.gh{font-size:14px;color:var(--ink-2);text-decoration:none}
+  .top a.gh:hover{color:var(--ink)}
+
+  /* Hero: text left, proof sheet right */
+  .hero{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);
+    gap:64px;align-items:center;padding:80px 0 72px;
   }
   h1{
-    font:800 clamp(2.4rem,7vw,3.6rem)/1.02 var(--f-display);
-    letter-spacing:-.02em;margin:18px 0 12px;
+    font-weight:500;font-size:clamp(38px,5.4vw,60px);line-height:1.04;
+    letter-spacing:-.03em;margin:0 0 20px;max-width:12em;text-wrap:balance;
   }
-  .lede{font-size:1.125rem;color:var(--muted);max-width:34em;margin:0}
-  .apps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .lede{font-size:19px;line-height:1.55;color:var(--ink-2);max-width:30em;margin:0}
+  .byline{margin:24px 0 0;font:400 13px/1 var(--f-mono);color:var(--ink-3)}
+
+  /* The moment: a sticker proof sheet */
+  .sheet{
+    position:relative;background:var(--sheet);color:var(--sheet-ink);
+    border-radius:4px;box-shadow:var(--sheet-shadow);
+    padding:40px 36px 28px;aspect-ratio:1/.94;
+    display:grid;grid-template-rows:1fr auto;
+  }
+  .crop{position:absolute;width:20px;height:20px;border-color:var(--sheet-mute);border-style:solid;border-width:0}
+  .crop.tl{top:12px;left:12px;border-top-width:1px;border-left-width:1px}
+  .crop.tr{top:12px;right:12px;border-top-width:1px;border-right-width:1px}
+  .crop.bl{bottom:12px;left:12px;border-bottom-width:1px;border-left-width:1px}
+  .crop.br{bottom:12px;right:12px;border-bottom-width:1px;border-right-width:1px}
+  .stickers{
+    display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:24px 20px;
+  }
+  .sticker{
+    width:28%;max-width:108px;aspect-ratio:1;padding:6px;border-radius:26px;
+    background:#fff;
+    box-shadow:0 0 0 1px rgba(31,27,22,.06),0 2px 3px rgba(31,27,22,.12),0 8px 16px rgba(31,27,22,.08);
+    outline:1px dashed rgba(31,27,22,.22);outline-offset:6px;
+  }
+  .sticker img{display:block;width:100%;height:100%;border-radius:20px}
+  .sticker:nth-child(1){transform:rotate(-4deg)}
+  .sticker:nth-child(2){transform:rotate(2deg) translateY(8px)}
+  .sticker:nth-child(3){transform:rotate(5deg)}
+  .sticker:nth-child(4){transform:rotate(3deg)}
+  .sticker:nth-child(5){transform:rotate(-3deg) translateY(-4px)}
+  .sticker.peeled{transform:rotate(-8deg) translate(4px,8px);box-shadow:0 0 0 1px rgba(31,27,22,.06),0 6px 8px rgba(31,27,22,.14),0 18px 28px rgba(31,27,22,.12)}
+  .slug{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-top:24px;font:400 11px/1 var(--f-mono);color:var(--sheet-mute);
+  }
+  .bar{display:flex;height:8px;border-radius:1px;overflow:hidden}
+  .bar i{width:16px}
+  .bar i:nth-child(1){background:#00a3d9}
+  .bar i:nth-child(2){background:#e0177f}
+  .bar i:nth-child(3){background:#f5d300}
+  .bar i:nth-child(4){background:#1f1b16}
+  .bar i:nth-child(5){background:#8a8174}
+  .bar i:nth-child(6){background:#d8d1c4}
+
+  /* App index */
+  .index{border-top:1px solid var(--line);padding-top:8px}
+  .group h2{font:400 13px/1.4 var(--f-mono);color:var(--ink-3);margin:24px 0 8px}
   .app{
-    display:flex;flex-direction:column;gap:12px;
-    background:var(--surface);border:1px solid var(--line);border-radius:16px;
-    padding:20px;box-shadow:var(--shadow);
-    color:inherit;text-decoration:none;
-    transition:transform .15s ease,border-color .15s ease;
+    display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:20px;
+    padding:16px;margin:0 -16px;border-radius:12px;text-decoration:none;
+    transition:background-color 150ms var(--ease);
   }
-  .app:hover{transform:translateY(-2px);border-color:var(--accent)}
-  .app:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  .app img{width:56px;height:56px;border-radius:13px;background:var(--accent-soft)}
-  .app h2{font:600 1.35rem/1.15 var(--f-display);margin:0}
-  .app p{margin:0;color:var(--muted)}
-  .open{margin-top:auto;font-weight:600;color:var(--accent)}
+  .app + .app{margin-top:4px}
+  .app:hover{background:var(--raised)}
+  .app:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .app img{width:48px;height:48px;border-radius:12px;display:block;box-shadow:0 0 0 1px var(--line)}
+  .app h3{font-size:19px;font-weight:500;line-height:1.25;margin:0 0 4px}
+  .app p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.45;max-width:36em}
+  .path{font:400 13px/1 var(--f-mono);color:var(--ink-3);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .path svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform 150ms var(--ease)}
+  .app:hover .path{color:var(--accent)}
+  .app:hover .path svg{transform:translate(2px,-2px)}
+
   footer{
-    margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
-    color:var(--muted);font-size:.9rem;display:flex;flex-wrap:wrap;gap:8px 20px;
+    margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--ink-3);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 24px;
   }
-  footer a{color:inherit}
-  @media (prefers-reduced-motion:reduce){.app{transition:none}.app:hover{transform:none}}
+  footer a{color:var(--ink-2)}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr;gap:48px;padding:48px 0 56px}
+    .sheet{max-width:400px;width:100%}
+  }
+  @media (max-width:560px){
+    .wrap{padding:24px 20px 40px}
+    .lede{font-size:17px}
+    .sheet{padding:32px 24px 20px}
+    .stickers{gap:20px 16px}
+    .app{grid-template-columns:44px minmax(0,1fr);gap:16px;padding:12px;margin:0 -12px}
+    .app img{width:44px;height:44px;border-radius:11px}
+    .app .path{display:none}
+    .app h3{font-size:17px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .app,.path svg{transition:none}
+    .app:hover .path svg{transform:none}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="mark"><span>DG</span>DocGonzo Labs</div>
-    <h1>Small tools for color, paper and print.</h1>
-    <p class="lede">Free web apps that run in your browser. Install any of them to your phone's home screen and they work offline.</p>
+  <header class="top">
+    <a class="brand" href="/"><span>DG</span>DocGonzo Labs</a>
+    <a class="gh" href="https://github.com/DocGonzo420">GitHub</a>
   </header>
 
-  <main class="apps">
-    <a class="app" href="/Chroma-Lab/">
-      <img src="/Chroma-Lab/icons/icon-192.png" alt="" width="56" height="56">
-      <h2>Chroma Lab</h2>
-      <p>Color palettes from real photos, or pulled from your own, with HEX, RGB, HSL and CMYK codes.</p>
-      <span class="open">Open Chroma Lab</span>
-    </a>
-    <a class="app" href="/Journal-Lab/">
-      <img src="/Journal-Lab/icons/icon-192.png" alt="" width="56" height="56">
-      <h2>Journal Lab</h2>
-      <p>Printable dot grid, ruled, planner and tracker pages at any size, laid out with cut marks.</p>
-      <span class="open">Open Journal Lab</span>
-    </a>
-    <a class="app" href="/Journal-Lab/cover-lab/">
-      <img src="/Journal-Lab/cover-lab/icons/icon-192.png" alt="" width="56" height="56">
-      <h2>Cover Lab</h2>
-      <p>Generative abstract art covers for notebooks at real print sizes, saved as PNG or PDF.</p>
-      <span class="open">Open Cover Lab</span>
-    </a>
-    <a class="app" href="/grid-guide/">
-      <img src="/grid-guide/icons/icon-192.png" alt="" width="56" height="56">
-      <h2>Grid Guide</h2>
-      <p>This week's iRacing schedule in your time zone, with copy-ready overviews, cards, an OBS overlay and a Discord bot.</p>
-      <span class="open">Open Grid Guide</span>
-    </a>
+  <section class="hero">
+    <div>
+      <h1>Browser tools for color, paper, Pokémon cards and iRacing</h1>
+      <p class="lede">Free web apps that run in your browser. Install any of them to your phone's home screen and they work offline.</p>
+      <p class="byline">Built by DocGonzo</p>
+    </div>
+
+    <div class="sheet" aria-hidden="true">
+      <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+      <div class="stickers">
+        <div class="sticker"><img src="/Chroma-Lab/icons/icon-192.png" alt="" width="92" height="92"></div>
+        <div class="sticker"><img src="/Journal-Lab/icons/icon-192.png" alt="" width="92" height="92"></div>
+        <div class="sticker"><img src="/Journal-Lab/cover-lab/icons/icon-192.png" alt="" width="92" height="92"></div>
+        <div class="sticker"><img src="/PokeLab/icon-192.png" alt="" width="92" height="92"></div>
+        <div class="sticker peeled"><img src="/grid-guide/icons/icon-192.png" alt="" width="92" height="92"></div>
+      </div>
+      <div class="slug">
+        <span>docgonzolabs.com · sheet 01</span>
+        <span class="bar"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+    </div>
+  </section>
+
+  <main class="index">
+    <section class="group" aria-labelledby="g-print">
+      <h2 id="g-print">Color, paper and print</h2>
+      <a class="app" href="/Chroma-Lab/">
+        <img src="/Chroma-Lab/icons/icon-192.png" alt="" width="48" height="48">
+        <div><h3>Chroma Lab</h3><p>Color palettes from real photos, or pulled from your own, with HEX, RGB, HSL and CMYK codes</p></div>
+        <span class="path">/Chroma-Lab<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+      <a class="app" href="/Journal-Lab/">
+        <img src="/Journal-Lab/icons/icon-192.png" alt="" width="48" height="48">
+        <div><h3>Journal Lab</h3><p>Printable dot grid, ruled, planner and tracker pages at any size, laid out with cut marks</p></div>
+        <span class="path">/Journal-Lab<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+      <a class="app" href="/Journal-Lab/cover-lab/">
+        <img src="/Journal-Lab/cover-lab/icons/icon-192.png" alt="" width="48" height="48">
+        <div><h3>Cover Lab</h3><p>Generative abstract art covers for notebooks at real print sizes, saved as PNG or PDF</p></div>
+        <span class="path">/cover-lab<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+    </section>
+
+    <section class="group" aria-labelledby="g-cards">
+      <h2 id="g-cards">Pokémon cards</h2>
+      <a class="app" href="/PokeLab/">
+        <img src="/PokeLab/icon-192.png" alt="" width="48" height="48">
+        <div><h3>Poke Lab</h3><p>Log your cards from a photo or the camera, with official set numbers, rarity, condition and live prices</p></div>
+        <span class="path">/PokeLab<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+    </section>
+
+    <section class="group" aria-labelledby="g-race">
+      <h2 id="g-race">Sim racing</h2>
+      <a class="app" href="/grid-guide/">
+        <img src="/grid-guide/icons/icon-192.png" alt="" width="48" height="48">
+        <div><h3>Grid Guide</h3><p>This week's iRacing schedule in your time zone, with copy-ready overviews, cards, an OBS overlay and a Discord bot</p></div>
+        <span class="path">/grid-guide<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+      </a>
+    </section>
   </main>
 
   <footer>
